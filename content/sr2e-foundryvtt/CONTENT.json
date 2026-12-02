@@ -1,8 +1,8 @@
 {
   "dir": "sr2e-foundryvtt",
   "repo": "futurekill/sr2e-foundryvtt",
-  "tag": "v0.173.1",
-  "commit": "2cc07f2b65d3223765af4022aef93e0532a00fea",
+  "tag": "v0.174.0",
+  "commit": "e0a8c5ed9d3a133a5b5fc36196e9800400eed8ff",
   "files": {
     "assets/pregen_portraits/glitch.webp": "d755a662065cf7ef209e114aab076e44ab813440",
     "assets/pregen_portraits/hexen.webp": "8bb0b8aad3f732fe85a2f700fe9b77c914e6475d",
@@ -11,7 +11,7 @@
     "assets/pregen_portraits/silk.webp": "9f83b6be644b75579b509122dd994c0322f93ea8",
     "assets/pregen_portraits/tiger.webp": "10891674af5a2c72cc7e4494ee3b391d9c887498",
     "assets/pregen_portraits/whisper.webp": "6b1b231d3e24c6ba89ebd261440b86bde2db4838",
-    "lang/en.json": "ee2d5b09a25894ef46d753dd666226e4e459ade1",
+    "lang/en.json": "f13be819be543f8e8c2f00d1d48d73cbe294c171",
     "module/config.mjs": "17ff520e54dd45f85c18319d16172dd5ca7a5ed7",
     "module/rules/books.mjs": "a2f41e8dcf70828dbf9532c649a5fea933609f34",
     "module/rules/claim-rules.mjs": "55176cd26ea0e279ae1fb996c15eb31a954b2e25",
@@ -277,7 +277,7 @@
     "packs-src/gear/Data_Display_Unit_b18c6e3c4f4bc40d.json": "45b4b245e186b2623290705c25a66f553266cd66",
     "packs-src/gear/Data_Encryption_System_36f45d55fec98c2c.json": "17bf9f6235f41d42ff5668184c3564a1b14009d9",
     "packs-src/gear/Dataline_Scanner_77322a609d2963e3.json": "16ba2f4de63f6c7e324e42eacef8bae0388a84db",
-    "packs-src/gear/Dataline_Tap_e30b5b70921a8e3a.json": "ec1171c9b4df2e228189088de29cc88b683c6c54",
+    "packs-src/gear/Dataline_Tap_e30b5b70921a8e3a.json": "c8bb4c59064b07b708ac1d5355681b3e04ba3a95",
     "packs-src/gear/Display_Headset_d7d8254a63104a18.json": "45709bcc7d5a3efbc5c42e7e7d335024e5980088",
     "packs-src/gear/DocWagon_Contract_Basic_2def0e8e49e5fe86.json": "569ed87c5b771458e20fb3db459d7761439d5d88",
     "packs-src/gear/DocWagon_Contract_Gold_3a8b8eddd1451e02.json": "60c307afc546e1795ffdae4e6e8a4507879f4de4",
@@ -715,6 +715,6 @@
     "packs-src/weapons/_subfolder_sniper_rifle_6d8b9811f947bd91.json": "f856b44d9d800069ef4e688d0b01889ef7e1033f",
     "packs-src/weapons/_subfolder_sport_rifle_c07931b8ddd4ff16.json": "4440a910975a6325eba9bc702e1015ed8d1e7e4e",
     "packs-src/weapons/_subfolder_taser_a6839df7cd4a9019.json": "0e5430599874bf68eeef7dbf2cbfeab2dc5fa420",
-    "system.json": "d2f91fa63b10366db6536121f4b133054ee93ee2"
+    "system.json": "6ecba4bd5ee7526c8ceaa399ab1712e3fce4c2f5"
   }
 }

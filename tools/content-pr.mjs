@@ -32,6 +32,7 @@ export function prBody({ pins, report, outcomes, runUrl }) {
     "| Repository | Was | Now |", "|---|---|---|", ...rows, "",
     "| Check (in the sync run) | Result |", "|---|---|",
     `| Sync | ${ok("sync")} |`, `| Catalog build | ${ok("build")} |`, `| Provenance (content/ = the pinned commits) | ${ok("verify")} |`, `| Unit tests | ${ok("test")} |`, "",
+    ...(moved.has("sr2e-foundryvtt") ? ["**The system pin moved:** before merging, carry or re-export `test/fixtures/parity` (re-export from Foundry, or carry with a note when the system diff changes no data model or pack source). CI fails until then.", ""] : []),
     ...(report?.codeChanged?.length ? ["**RULES CODE CHANGED — the app runs these modules. Review the diff as code, not data:**", ...report.codeChanged.map(p => `- \`${p}\``), ""] : []),
     Object.values(outcomes).every(v => v === "success") ? "All checks passed in the sync run." :
       "A check FAILED. A new text field in the content usually needs a line in `tools/string-paths.json`: fix it on this branch (the next daily sync then leaves the branch alone).",

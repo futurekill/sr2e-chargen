@@ -3,6 +3,17 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.3.3 — 2026-12-02
+
+### Changed
+- Content pin: sr2e-foundryvtt v0.174.0 (the security rigger: a new CCSS item type in Foundry; nothing in character
+  creation changes). The parity fixtures carry to v0.174.0.
+
+### Fixed
+- The daily content sync no longer fails its run each time the system releases. In the sync run only, a fixture
+  still at the pin the sync is moving FROM skips its version-stamp test (every value is still compared); the pull
+  request says to carry or re-export the fixtures, and CI holds the merge until that is done.
+
 ## 1.3.2 — 2026-11-27
 
 ### Changed

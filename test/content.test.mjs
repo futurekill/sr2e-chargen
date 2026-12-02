@@ -5,12 +5,13 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, symlinkSync, rmSyn
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { blobId, readVendored, gitFiles, checkPin, checkContentRoot, RECORD } from "../tools/content.mjs";
 import { sync, recoverContent } from "../tools/sync-content.mjs";
 import { compareWithTree } from "../tools/verify-content.mjs";
 import { buildCatalog } from "../tools/build-catalog.mjs";
 import { prBody, redact } from "../tools/content-pr.mjs";
+import { parityPinSkip } from "./parity-pin.mjs";
 
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
   env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid", GIT_CONFIG_GLOBAL: "/dev/null" } }).trim();
@@ -164,4 +165,22 @@ test("the daily sync closes its own stale pull request, and only its own (user, 
   assert.equal(staleAction({ pr: "1", remoteHead: "abc", beyond: "1", ours: false }), "leave", "a head the sync didn't make: left open");
   assert.equal(staleAction({ pr: "", remoteHead: "abc", beyond: "1", ours: true }), "none");
   assert.equal(staleAction({ pr: "1", remoteHead: "", beyond: "", ours: false }), "none");
+});
+
+test("a system pin moved by THIS sync skips only the parity version stamp, and the pull request says to carry the fixtures", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pin-")), url = pathToFileURL(join(dir, "sync-report.json"));
+  try {
+    assert.equal(parityPinSkip("0.173.1", "0.174.0", url), false, "no report (CI on the pull request, a developer): fail as before");
+    const report = (from, to) => writeFileSync(url, JSON.stringify({ changes: [{ dir: "sr2e-foundryvtt", from: { tag: from }, to: { tag: to } }] }));
+    report("v0.173.1", "v0.174.0");
+    assert.match(parityPinSkip("0.173.1", "0.174.0", url), /carry or re-export/);
+    assert.equal(parityPinSkip("0.172.0", "0.174.0", url), false, "a fixture already stale before this sync still fails");
+    assert.equal(parityPinSkip("0.174.0", "0.174.0", url), false, "in step: nothing to skip");
+    writeFileSync(url, "{");
+    assert.equal(parityPinSkip("0.173.1", "0.174.0", url), false, "an unreadable report skips nothing");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const pins = [{ dir: "sr2e-foundryvtt", tag: "v0.174.0", commit: "b".repeat(40) }];
+  const changes = [{ dir: "sr2e-foundryvtt", from: { tag: "v0.173.1", commit: "a".repeat(40) }, to: { tag: "v0.174.0", commit: "b".repeat(40) } }];
+  assert.match(prBody({ pins, report: { changes }, outcomes: {}, runUrl: "u" }), /system pin moved.*test\/fixtures\/parity/);
+  assert.doesNotMatch(prBody({ pins, report: { changes: [] }, outcomes: {}, runUrl: "u" }), /system pin moved/);
 });
