@@ -1,8 +1,8 @@
 {
   "dir": "sr2e-foundryvtt",
   "repo": "futurekill/sr2e-foundryvtt",
-  "tag": "v0.174.0",
-  "commit": "e0a8c5ed9d3a133a5b5fc36196e9800400eed8ff",
+  "tag": "v0.176.0",
+  "commit": "6c62d55a0c6da01ff3527023d86f68e1f218150a",
   "files": {
     "assets/pregen_portraits/glitch.webp": "d755a662065cf7ef209e114aab076e44ab813440",
     "assets/pregen_portraits/hexen.webp": "8bb0b8aad3f732fe85a2f700fe9b77c914e6475d",
@@ -715,6 +715,6 @@
     "packs-src/weapons/_subfolder_sniper_rifle_6d8b9811f947bd91.json": "f856b44d9d800069ef4e688d0b01889ef7e1033f",
     "packs-src/weapons/_subfolder_sport_rifle_c07931b8ddd4ff16.json": "4440a910975a6325eba9bc702e1015ed8d1e7e4e",
     "packs-src/weapons/_subfolder_taser_a6839df7cd4a9019.json": "0e5430599874bf68eeef7dbf2cbfeab2dc5fa420",
-    "system.json": "6ecba4bd5ee7526c8ceaa399ab1712e3fce4c2f5"
+    "system.json": "588c58cb9d99fc4d3d69333fa6f3bd2194839b2a"
   }
 }

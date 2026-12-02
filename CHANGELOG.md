@@ -3,7 +3,18 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## 1.3.3 — 2026-12-02
+## 1.3.4 — 2026-12-02
+
+### Security
+- cross-spawn (a development dependency, via eslint) updated to 7.1.2 for GHSA-ghv9-86vm-4v8m (critical). It never
+  reached the image, but the release's dependency scan rightly refused it, so 1.3.3 was never published as an image.
+  Two November scan exceptions that no longer match anything were removed.
+
+### Changed
+- Content pin: sr2e-foundryvtt v0.176.0 (Rigger 2 advanced options; nothing in character creation changes). The
+  parity fixtures carry to v0.176.0.
+
+## 1.3.3 — 2026-12-02 (not published: its dependency scan failed; see 1.3.4)
 
 ### Changed
 - Content pin: sr2e-foundryvtt v0.174.0 (the security rigger: a new CCSS item type in Foundry; nothing in character
