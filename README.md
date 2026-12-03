@@ -477,8 +477,9 @@ character moves to **Deleted** in your Library, where **Restore** brings it back
 ### Print and share
 
 On the **Print** tab, choose the style, paper and font, then:
-- **Print sheet**: the full character sheet as a PDF, in the **Fohawk** (the default), **Fohawk (ink saver)**, **Classic**, **Printout** (a computer printout: mono
-  headings, grey bands) or **Dossier** (a case file: serif headings, double rules) style,
+- **Print sheet**: the full character sheet as a PDF, in the **Fohawk** (the default), **Fohawk (ink saver)**, **Classic**, **Record Sheet** (the core book's two-page Character
+  Record Sheet, p.285–286: the same boxes, blank lines for pencil, the rest on page 3 on), **Printout** (a computer
+  printout: mono headings, grey bands) or **Dossier** (a case file: serif headings, double rules) style,
   on US Letter or A4, in your account's font or the readable font.
 - **Print card**: the one-page table card (tick its rows on the same tab). The page says whether it fits on one page, and which rows run over.
 - **Stat block (Markdown)**: the character as text, for a forum post or your notes.
@@ -621,7 +622,7 @@ The approved order is in [docs/ROADMAP.md](docs/ROADMAP.md) (standalone first, r
 | 5 | Sourcebooks, alternate methods, Edges and Flaws | done (M5a–M5n) |
 | 6 | Release ([docs/PLAN-release.md](docs/PLAN-release.md)) | done: backups, image scan, SBOM, signed image; first beta v0.1.0-beta.1 |
 | 7 | Foundry connector (optional) ([docs/PLAN-M7.md](docs/PLAN-M7.md)) | simple form done: Foundry actor JSON both ways |
-| 8 | Later: themes and sheet styles, Vehicle Workshop, NPC builder, social login | site themes, sheet styles Printout and Dossier, the Garage and Rigger 2 design (Vehicle Workshop parts 1–3, vehicles in play) and the NPC builder done; social login not started |
+| 8 | Later: themes and sheet styles, Vehicle Workshop, NPC builder, social login | site themes, sheet styles Printout, Dossier and Record Sheet, the Garage and Rigger 2 design (Vehicle Workshop parts 1–3, vehicles in play) and the NPC builder done; social login not started |
 
 Each milestone goes plan → review → build → code review → release.
 

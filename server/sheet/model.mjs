@@ -2,8 +2,9 @@
  * The sheet model (docs/PLAN-sheet.md §2): one character as sections of plain strings, the single source every sheet
  * style draws. No markup: every user string is reduced to plain text here (controls and bidi overrides removed).
  */
-import { derive } from "../../shared/derive.mjs";
+import { derive, UNARMED_STRIKE } from "../../shared/derive.mjs";
 import { validate, totemNames, CATEGORY_NAMES, ATTR_NAMES, MAGIC_NAMES } from "../../shared/creation.mjs";
+import { secondhandDead, deriveProgram, label } from "../../shared/rules.mjs";
 import { essenceOf, bodyCostOf } from "../../shared/purchase.mjs";
 import { TABLES, racialProfile, metavariantNotes, vehicleEffective } from "../../shared/rules.mjs";
 
@@ -21,9 +22,14 @@ const nuyen = (n) => `${Math.round(n).toLocaleString("en-US")}¥`;
 /** The table card's model: the sheet model with only the chosen rows, and none of the long sections. */
 export function cardModel(body, chosen) {
   const m = sheetModel(body), keep = new Set(chosen);
-  const pick = (k) => m[k].filter((_, i) => keep.has(m.rowIds[k][i]));
-  return { ...m, card: true, attacks: pick("attacks"), skills: pick("skills").filter(r => r[3] === "active"), cyberware: pick("cyberware"),
-    spells: pick("spells"), powers: pick("powers"), gear: [], foci: [], vehicles: [], qualities: [], bioware: [], history: [], notes: "" };
+  // Rows and their ids are filtered TOGETHER, so row i still finds its own id (docs/PLAN-record-sheet.md r2 #1).
+  const rowIds = {}, out = {};
+  for (const k of Object.keys(m.rowIds)) {
+    const at = m.rowIds[k].map((id, i) => i).filter(i => keep.has(m.rowIds[k][i]) && (k !== "skills" || m.skills[i][3] === "active"));
+    out[k] = at.map(i => m[k][i]); rowIds[k] = at.map(i => m.rowIds[k][i]);
+  }
+  return { ...m, card: true, attacks: out.attacks, skills: out.skills, cyberware: out.cyberware, spells: out.spells, powers: out.powers, bioware: [], rowIds,
+    gear: [], foci: [], vehicles: [], qualities: [], history: [], notes: "", record: null };
 }
 
 export function sheetModel(body) {
@@ -121,15 +127,128 @@ export function sheetModel(body) {
     // Item ids parallel to the rows above (the table card filters by them).
     // attacks: the same list and order as the attack rows (cyber weapons too).
     rowIds: { attacks: d.weapons.map(w => w.id), skills: of("skill").map(i => i._id), cyberware: of("cyberware").map(i => i._id),
-      spells: of("spell").map(i => i._id), powers: of("adept_power").map(i => i._id) }
+      spells: of("spell").map(i => i._id), powers: of("adept_power").map(i => i._id), bioware: of("bioware").map(i => i._id) },
+    // The Record Sheet style's extra columns and boxes (docs/PLAN-record-sheet.md): id-keyed, never parallel lists.
+    detail: { weapons: weaponDetails(d, items), spells: Object.fromEntries(of("spell").map(i => [i._id, spellDetail(i.system)])) },
+    bio: { race: sys.race === "shapeshifter" ? `Shapeshifter (${cap(sys.shapeshifter?.species ?? "")})` : raceName },
+    contacts: of("contact").map(i => ({ id: i._id, text: contactLine(i) })),
+    vehicleStats: [...Object.keys(body.creation?.vehicles ?? {}).sort().map(k => body.creation.vehicles[k].source),
+      ...Object.keys(body.vehicles ?? {}).sort().map(k => ({ ...body.vehicles[k].source, name: `${body.vehicles[k].source.name} (bought in play)` })),
+      ...(body._linked ?? []).map(l => l.source)].map(vehicleStatsOf),   // same names and order as `vehicles`, uncapped
+    record: recordPartition(d, items, sys)
   };
 }
 
-/** A vehicle's stat cells: the effective ratings, the one function Foundry's data model also uses (vehicleEffective). */
-function vehicleStatCells(v) {
+const SPELL_WORDS = { physical: "Physical", mana: "Mana", touch: "Touch", los: "LOS", limited: "Limited", self: "Self", area: "Area", instant: "Instant", sustained: "Sustained", permanent: "Permanent" };
+const spellWord = (k) => (SPELL_WORDS[k] ? label(`SR2E.Spells.${SPELL_WORDS[k]}`) : plain(k));
+/** Type and duration abbreviated (the book's spell entries spell them out; the record sheet's TYPE and DURATION columns
+ *  are too narrow for "Physical" or "Permanent" on A4). */
+/** Range as the book's spell entries print it ("Range: LOS", p.150ff.): "Line of Sight" would take two lines a spell. */
+const SPELL_RANGE = { los: "LOS", touch: "Touch", limited: "Limited", self: "Self", area: "Area" };
+const SPELL_CODE = { physical: "Phys", mana: "Mana", instant: "Inst", sustained: "Sust", permanent: "Perm" };
+function spellDetail(s) {
+  return { type: SPELL_CODE[s.type] ?? spellWord(s.type), range: SPELL_RANGE[s.range] ?? spellWord(s.range), target: plain(s.target), duration: SPELL_CODE[s.duration] ?? spellWord(s.duration), drain: plain(s.drainCode, 20), force: `F${s.force}` };
+}
+
+/** The Weapons box's columns, by attack id in d.weapons order (r1 #12): a weapon item, a cyber weapon (a reference: its
+ *  owning row is in Cyberware, r4 #2) or the innate Unarmed Strike. Nothing invented: a field the item lacks is blank. */
+function weaponDetails(d, items) {
+  const all = [...items, UNARMED_STRIKE];
+  const smartlink = items.some(i => i.type === "cyberware" && /smartlink/i.test(i.name) && i.system.installed !== false && !secondhandDead(i));
+  const n = (v) => (Number(v) > 0 ? String(v) : "");
+  return Object.fromEntries(d.weapons.map(w => {
+    const i = all.find(x => x._id === w.id), s = i?.system ?? {}, cyber = i?.type === "cyberware";
+    const modes = Object.entries(s.firingModes ?? {}).filter(([, on]) => on).map(([k]) => k.toUpperCase()).join("/");
+    const r = s.ranges ?? {}, ammo = s.ammo?.max > 0 ? `${s.ammo.current ?? 0}/${s.ammo.max}${s.ammo.type ? ` ${plain(s.ammo.type, 20)}` : ""}` : "";
+    const mods = [s.recoilComp > 0 ? `RC ${s.recoilComp}` : "", smartlink && s.smartgunCompatible ? "Smartgun" : ""].filter(Boolean).join(", ");
+    return [w.id, { ref: cyber, type: cyber ? "Cyber" : cap(plain(s.weaponType ?? "")), conceal: w.concealability == null ? "" : String(w.concealability),
+      // A melee weapon's Reach 0 is a value (code r1 #5); a gun has none.
+      reach: s.weaponType === "melee" || w.reach > 0 ? String(w.reach ?? 0) : "", mode: modes, short: n(r.short), medium: n(r.medium), long: n(r.long), extreme: n(r.extreme), ammo, damage: plain(w.damageCode, 20), mods }];
+  }));
+}
+
+const CONTACT_KIND = { buddy: "Buddy", friend: "Friend for Life" };
+/** A contact line, worded per kind (r1 #11): an enemy's number is animosity, not loyalty. */
+function contactLine(i) {
+  const s = i.system, name = plain(i.name), arch = plain(s.archetype, 80);
+  switch (s.contactType) {
+    case "enemy": return `${name} — enemy${arch ? `, ${arch}` : ""} · Animosity ${s.loyalty ?? 1}`;
+    case "gang": return `${name} — gang${s.members > 0 ? `, ${s.members} members` : ""} · Loyalty ${s.loyalty ?? 1}`;
+    case "follower": return `${name} — followers${(s.archetypes ?? []).filter(Boolean).length ? `: ${s.archetypes.filter(Boolean).map(a => plain(a, 40)).join(", ")}` : ""}`;
+    default: return `${name}${arch ? ` — ${arch}` : ""}${CONTACT_KIND[s.contactType] ? ` · ${CONTACT_KIND[s.contactType]}` : ""} · Loyalty ${s.loyalty ?? 1}`;
+  }
+}
+
+/** The deck the Cyberdeck box shows, as Foundry's _snapshotActiveDeck picks it (r1 #8): the active gear deck, else an
+ *  active working cranial deck, else the actor's authored values. A snapshot of stored data: drug suppression of
+ *  implants is play state the chargen doesn't hold (r2 #4). */
+export function deckOf(actor) {
+  const items = actor.items ?? [];
+  const item = items.find(i => i.type === "gear" && i.system.category === "cyberdeck" && i.system.deck?.active)
+    ?? items.find(i => i.type === "cyberware" && i.system.cranialDeck && i.system.deck?.active && i.system.installed !== false && !secondhandDead(i));
+  const src = item?.system.deck ?? actor.system?.cyberdeck;
+  if (!item && !(Number(src?.mpcp) > 0)) return null;
+  return { id: item?._id ?? null, name: item ? plain(item.name) : "", mpcp: src.mpcp ?? 0, hardening: src.hardening ?? 0, memory: src.activeMemory ?? 0,
+    storage: src.storageMemory ?? 0, load: src.loadSpeed ?? 0, io: src.ioSpeed ?? 0, response: src.response ?? 0 };
+}
+
+/** A program's size in Mp by Foundry's own deriveProgram (r2 #5); VR2.0 and Utility Options are Foundry world settings,
+ *  so every combination that differs from the core size is shown, labelled (r4 #3). */
+export function programSizeText(i) {
+  const at = (vr2, optionsOn) => deriveProgram(i.name, i.system, { vr2, optionsOn }).size;
+  const core = at(false, false);
+  const other = [["VR2.0", at(true, false)], ["Utility Options", at(false, true)], ["both", at(true, true)]].filter(([, v]) => v !== core);
+  return `${core}${other.length ? ` (${other.map(([k, v]) => `${k}: ${v}`).join("; ")})` : ""}`;
+}
+const PERSONA = ["bod", "evasion", "masking", "sensor"];
+
+/** Every item is exactly one ROW on the Record Sheet (r2 #3, r3 #2, r4 #2): this decides which. The Cyberdeck box is a
+ *  stat block; its persona slots and a gear deck's TYPE line are rows of their own items. */
+function recordPartition(d, items, sys) {
+  const deck = deckOf({ items, system: sys });
+  const attackIds = new Set(d.weapons.map(w => w.id));
+  // Persona slots: per attribute, the two highest-rated loaded programs whose name starts with it (Foundry's match).
+  // No deck, no persona: the programs go to Game Notes and the box stays blank (r1 #3).
+  const slots = Object.fromEntries(PERSONA.map(a => [a, !deck ? [] : items.filter(i => i.type === "program" && i.system.loaded && i.name.toLowerCase().startsWith(a))
+    .sort((x, y) => (y.system.rating ?? 0) - (x.system.rating ?? 0)).slice(0, 2)]));
+  const slotIds = new Set(Object.values(slots).flat().map(i => i._id));
+  const armorGear = [...items.filter(i => i.type === "armor"), ...items.filter(i => i.type === "gear" && i._id !== deck?.id)].map(i => ({ id: i._id,
+    cells: [plain(i.name), i.type === "armor" ? `${i.system.ballistic}/${i.system.impact}` : i.system.quantity > 1 ? `×${i.system.quantity}` : i.system.rating ? `R${i.system.rating}` : ""] }));
+  const OWN = new Set(["skill", "spell", "cyberware", "bioware", "contact", "armor", "gear"]);
+  const kind = { ammo: 0, program: 1, lifestyle: 2, weapon: 3, focus: 4, adept_power: 5, quality: 6 };
+  const extra = items.filter(i => !OWN.has(i.type) && !(attackIds.has(i._id) && i.type === "weapon") && !slotIds.has(i._id))
+    .sort((a, b) => (kind[a.type] ?? 9) - (kind[b.type] ?? 9));
+  const gameNotes = extra.map(i => ({ id: i._id, cells: [plain(i.name), plain(gameNote(i, items), 120)] }));
+  return { armorGear, gameNotes, deck, slots: Object.fromEntries(PERSONA.map(a => [a, slots[a].map(i => ({ id: i._id, name: plain(i.name), rating: i.system.rating ?? 0, core: deriveProgram(i.name, i.system, {}).size, full: programSizeText(i) }))])) };
+}
+function gameNote(i, items) {
+  const s = i.system ?? {};
+  switch (i.type) {
+    case "ammo": return `${s.quantity ?? 0} rds`;
+    case "program": return `R${s.rating ?? 0} · ${programSizeText(i)} Mp`;
+    case "weapon": return `${plain(s.damageCode, 20)} (not usable now)`;
+    case "focus": return `F${s.force ?? 0}${s.boundSpellId ? ` · ${plain(items.find(x => x._id === s.boundSpellId)?.name ?? "", 60)}` : ""}`;
+    case "adept_power": return `L${s.level ?? 0}${s.improvedSkill ? ` · ${plain(s.improvedSkill, 40)}` : /^Senses: /.test(s.notes ?? "") ? ` · ${plain(s.notes.slice(8), 60)}` : ""}`;
+    case "quality": return `${s.pointValue > 0 ? "+" : ""}${s.pointValue ?? 0}`;
+    default: return s.rating ? `R${s.rating}` : s.quantity > 1 ? `×${s.quantity}` : cap(String(i.type).replace(/_/g, " "));
+  }
+}
+
+/** A vehicle's effective ratings, the one function Foundry's data model also uses (vehicleEffective). */
+function effectiveOf(v) {
   const sys = v.system ?? {};
   // A Workshop design stores BASE stats; any other vehicle's stored values are what it has.
-  const e = sys.design?.version === 2 ? { ...sys, ...vehicleEffective(sys, v.items ?? []).effective } : sys;
+  return sys.design?.version === 2 ? { ...sys, ...vehicleEffective(sys, v.items ?? []).effective } : sys;
+}
+/** The Record Sheet's Vehicle box: separate values; firmpoints and hardpoints have no source field, so none (r1 #10). */
+function vehicleStatsOf(v) {
+  const e = effectiveOf(v), f = (x) => (x == null ? "" : String(x));
+  return { name: plain(v.name), handling: f(e.handling), speed: f(e.speed), body: f(e.body), armor: f(e.armor), signature: f(e.signature), pilot: f(e.pilot),
+    notes: plain((v.items ?? []).filter(i => i.flags?.sr2e?.mount).map(i => `${i.name} (${i.flags.sr2e.mount})`).join(", ")) };
+}
+/** A vehicle's stat cells for the table styles. */
+function vehicleStatCells(v) {
+  const e = effectiveOf(v);
   const f = (x) => (x ?? "–");
   return [`Hand ${f(e.handling)} · Speed ${f(e.speed)}`, `Body ${f(e.body)} · Armor ${f(e.armor)} · Sig ${f(e.signature)} · Pilot ${f(e.pilot)}`];
 }

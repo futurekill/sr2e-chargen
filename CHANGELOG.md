@@ -3,6 +3,18 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.4.0 — 2026-12-02
+
+### Added
+- **Record Sheet** print style: the core book's Character Record Sheet (p.285–286), the same boxes in the same places
+  on two pages — header with the Shadowrun logo, Attributes, the two ten-box condition monitors with the wound levels
+  and penalties, Karma, Skills, Dice Pools, Armor/Gear, Spells, Cyberware, Weapons (with the book's range and ammo
+  columns), Character Sketch (the portrait), Notes, Contacts, Game Notes/Gear, Vehicle and Cyberdeck — filled from the
+  character, unused lines left blank for pencil. A box takes whole rows only; what doesn't fit continues from page 3,
+  never cut. Letter and A4 each have their own measured layout. The table card prints in the style too. Sex, age and
+  description stay blank (the app doesn't record them). A name too long for the NAME box is refused with a message
+  to print in Classic.
+
 ## 1.3.4 — 2026-12-02
 
 ### Security

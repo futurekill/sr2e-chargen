@@ -27,6 +27,7 @@ export const TABLES = {
 export const RACE_KEYS = Object.freeze(Object.keys(SR2E.racialModifiers));
 /** A label the system names by key ("SR2E.Totems.Bear" → "Bear"); the key itself when unknown. */
 export const label = (key) => (typeof key === "string" && LABELS[key]) || key;
+export { deriveProgram } from "../content/sr2e-foundryvtt/module/rules/vr2-options.mjs";
 export { designVehicle, applyModEffects, vehicleCapacity } from "../content/sr2e-foundryvtt/module/rules/vehicle-design.mjs";
 export { blankDesign, chassisArt, workshopUpdate, engineMods, choiceFor, modBuildContext, designModProblems, checkChoices, vehicleEffective } from "../content/sr2e-foundryvtt/module/rules/vehicle-workshop-rules.mjs";
 export { R2_MOUNTS, CONVERSION_KITS, mountProblems, mountedWeaponLoad, removalProblem, mountOf, weaponClassOf, fitProblem, kitFor, sourceKey } from "../content/sr2e-foundryvtt/module/rules/vehicle-mounts-r2.mjs";

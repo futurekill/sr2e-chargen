@@ -75,16 +75,25 @@ for (const style of STYLES) {
     assert.ok(r.thCount > 0 && r.thNoScope === 0, `every TH has its scope (${r.thNoScope} of ${r.thCount} without)`);
     assert.match(r.raw, /\/Scope \/Row/, "a row header carries Scope Row");
     assert.match(r.raw, /\/Scope \/Column/, "a column header carries Scope Column (r2 #4)");
-    assert.ok(r.alts.some(a => /^Physical condition monitor: \d+ of \d+ boxes marked\.$/.test(a)), "the Physical monitor's alt text (r1 #10)");
-    assert.ok(r.alts.some(a => /^Stun condition monitor:/.test(a)));
+    if (style === "record") {
+      // The book's monitor: the alt text carries what the drawing shows — levels, penalties, the carry-over (r1 #13).
+      assert.ok(r.alts.some(a => /^Physical condition monitor, 10 boxes: Light at 1 \(\+1 TN, −1 Initiative\).*Deadly at 10 \(unconscious, maybe dead\); past 10, Physical Damage Overflow up to \d+ boxes \(Body\)\. \d+ of 10 marked\.$/.test(a)), "the Physical monitor's alt text");
+      assert.ok(r.alts.some(a => /^Stun condition monitor, 10 boxes: .*Stun past 10 carries into Physical\. \d+ of 10 marked\.$/.test(a)), "the Stun monitor's alt text");
+      assert.equal(r.order[1].trim(), "CHARACTER RECORD SHEET", "the visible title is read after the name, as a paragraph (r2 #6)");
+      assert.ok(r.alts.some(a => /^Vehicle condition monitor, 10 boxes/.test(a)) && r.alts.some(a => /^Cyberdeck condition monitor, 10 boxes/.test(a)), "the vehicle and deck monitors are Figures (code r1 #4)");
+    } else {
+      assert.ok(r.alts.some(a => /^Physical condition monitor: \d+ of \d+ boxes marked\.$/.test(a)), "the Physical monitor's alt text (r1 #10)");
+      assert.ok(r.alts.some(a => /^Stun condition monitor:/.test(a)));
+    }
     assert.ok(!r.order.some(t => /^Page \d+ of \d+$/.test(t.trim())), "page numbers are pagination artifacts");
     // Reading order: the sections come in the order the sheet reads (r1 #11).
     const at = (re) => r.headings.findIndex(t => re.test(t));
-    const seq = style.startsWith("fohawk") ? [/^ATTRIBUTES$/, /^SKILLS$/, /^CONDITION MONITOR$/, /^ATTACKS$/] : [/^ATTRIBUTES|^> ATTRIBUTES/, /DICE POOLS/, /CONDITION MONITORS/, /ATTACKS/, /ACTIVE SKILLS/];
+    const seq = style === "record" ? [/^ATTRIBUTES$/, /^CONDITION MONITOR$/, /^KARMA$/, /^SKILLS$/, /^DICE POOLS$/, /^ARMOR\/GEAR$/, /^SPELLS$/, /^CYBERWARE$/, /^WEAPONS$/, /^CHARACTER SKETCH$/, /^CHARACTER NOTES$/, /^CONTACTS AND INFORMATION$/, /^GAME NOTES\/GEAR$/, /^VEHICLE$/, /^CYBERDECK$/]
+      : style.startsWith("fohawk") ? [/^ATTRIBUTES$/, /^SKILLS$/, /^CONDITION MONITOR$/, /^ATTACKS$/] : [/^ATTRIBUTES|^> ATTRIBUTES/, /DICE POOLS/, /CONDITION MONITORS/, /ATTACKS/, /ACTIVE SKILLS/];
     const idx = seq.map(at);
     assert.ok(idx.every(i => i >= 0), `${style}: every section heading is read (${idx})`);
     assert.deepEqual([...idx].sort((a, b) => a - b), idx, `${style}: sections read in order`);
-    assert.ok(at(/NOTES/) > idx.at(-1), "the notes come after page 1's sections");
+    if (style !== "record") assert.ok(at(/NOTES/) > idx.at(-1), "the notes come after page 1's sections");
   });
 }
 
@@ -98,6 +107,6 @@ test("tagged PDF: the table card (its own render path) — tagged, in order, col
     assert.match(r.raw, /\/Scope \/Column/);
     assert.deepEqual(r.misplaced, [], `${style}: cells in rows, rows in tables`);
     assert.ok(r.thCount > 0 && r.thNoScope === 0, `${style}: every TH has its scope`);
-    assert.ok(r.order.some(t => t.trim() === "Weapon"), `${style}: the attacks' column header is read`);
+    assert.ok(r.order.some(t => t.trim() === (style === "record" ? "Name" : "Weapon")), `${style}: the attacks' column header is read`);
   }
 });

@@ -88,7 +88,8 @@ export const SECTIONS = [
     shots: [{ file: "print.webp", alt: "The Print tab: Download for Foundry, the style, paper and font menus, the Print sheet and Stat block buttons, and the start of the table card's row choices.", part: "sheet" }],
     parts: [
       { id: "sheet", title: "The sheet", steps: [
-        "Choose a **style** (Fohawk, Fohawk ink saver, Classic, Printout or Dossier), the **paper** (Letter or A4) and the **font**, then **Print sheet**.",
+        "Choose a **style** (Fohawk, Fohawk ink saver, Classic, Record Sheet, Printout or Dossier), the **paper** (Letter or A4) and the **font**, then **Print sheet**.",
+        "The **Record Sheet** is laid out like the core book's Character Record Sheet (p.285–286): the same boxes on two pages, blank lines left for pencil. What doesn't fit a box continues on page 3. Sex, age and description stay blank: write them in. The Cyberdeck box shows the deck as stored, and a program size that changes under a Foundry VR2.0 setting is listed after page 2.",
         "Nothing is ever cut off: long sections continue on more pages.",
         "The PDFs are tagged for screen readers: headings, tables with headers, the condition monitors read as boxes marked." ] },
       { id: "card", title: "The table card", steps: [

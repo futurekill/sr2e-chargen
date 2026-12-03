@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../shared/sheet-styles.mjs";
+import { drawRecord } from "./record.mjs";
 
 export class SheetError extends Error {
   constructor(message, overflow = null) { super(message); this.overflow = overflow; }
@@ -63,7 +64,7 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
   if (!FONT_SETS[font]) throw new SheetError("Unknown font set.");
   if (!STYLES.includes(style)) throw new SheetError("Unknown sheet style.");
   const look = SHEET_STYLES.find(s => s.key === style);
-  const fohawk = look.layout === "fohawk", inkSaver = look.ink;
+  const fohawk = look.layout === "fohawk", record = look.layout === "record", inkSaver = look.ink;
   const headSet = font === "readable" || !look.head ? font : look.head;   // the readable font wins (U22)
   const [W, H] = PAPER[paper];
   // A TAGGED PDF (docs/PLAN-a11y.md 3): structure in reading order, decoration and page numbers as artifacts.
@@ -155,6 +156,16 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
   /** A rule (a line ornament), recorded so the fit test can prove no text touches it. */
   const rule = (x, y, w, h) => shapes.push({ kind: "rule", page, x, y: y - h / 2, w, h });
   const bar = (title, x, y, w) => {
+    if (record) {   // the book's box band: black, the title white and centred
+      band(x, y, w, 16, 0);
+      leaf("H2", {}, () => {
+        let s = 9, tw = width(title.toUpperCase(), s, 700);
+        while (tw > w - 8 && s - 0.5 >= LABEL_FLOOR) { s -= 0.5; tw = width(title.toUpperCase(), s, 700); }
+        if (tw > w - 8) block(title.toUpperCase(), x + 4, y + 2.5, w - 8, { size: s, floor: LABEL_FLOOR, weight: 700, kind: "title", color: "#fff" });
+        else draw(title.toUpperCase(), x + (w - tw) / 2, y + (16 - s * LINE) / 2 + 0.5, s, 700, { x: x + 4, y, w: w - 8, h: 16 }, "title", null, "#fff");
+      });
+      return 21;
+    }
     if (fohawk) {
       band(x, y, w, 16);
       leaf("H2", {}, () => block(title.toUpperCase(), x + 6, y + 2.5, w - 16, { size: 9, floor: LABEL_FLOOR, weight: 700, maxLines: 1, kind: "title", color: onBand }));
@@ -284,8 +295,13 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
     return rows + wrap(overflowText(), 8.5, w, 400).length * 8.5 * LINE + 8;
   };
   let y = MARGIN;
-  let attacks, act;
-  if (!fohawk) {
+  let attacks, act, rec = null;
+  if (record) {
+    // ── The Record Sheet (docs/PLAN-record-sheet.md): the book's two fixed pages, then the continuation flow ──────
+    rec = drawRecord({ doc, model, paper, L, T: MARGIN, block, wrap, width, draw, leaf, group, art, shapes, rule, portrait, newPage, pageNo: () => page,
+      top, stack, cells: cellText, runs, SheetError, C: { INK, MUTED, FLOOR, LABEL, LABEL_FLOOR, LINE } });
+    attacks = { rest: [] }; act = { y: rec.fy, rest: [] };
+  } else if (!fohawk) {
   // ── The classic layout (Classic, Printout, Dossier): the same places; the style changes bars, bands and faces ──
   const PIC = model.portrait ? 72 : 0, HW = CW - (PIC ? PIC + 12 : 0);
   const y0 = y;
@@ -373,7 +389,7 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
   }
 
   // ── Continuation pages: everything else, flowing ───────────────────────────────────────────────────────────
-  const flow = [
+  const flow = rec ? rec.flow : [
     ["Attacks (continued)", attacks.rest, [0.55, 0.2, 0.25], HEADS.attacks],
     ["Active skills (continued)", act.rest, [0.4, 0.1, 0.5], HEADS.skills],
     ["Knowledge, language and other skills", model.skills.filter(s => s[3] !== "active").map(([n, r, sub]) => [n, r, sub]), [0.4, 0.1, 0.5], HEADS.skills],
@@ -414,15 +430,16 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
       title = title.endsWith("(continued)") ? title : `${title} (continued)`;
     }
   }
-  if (model.notes) {
-    let lines = wrap(model.notes, BODY, CW, 400);
+  const notesText = rec ? rec.notesRest : model.notes;
+  if (notesText) {
+    let lines = wrap(notesText, BODY, CW, 400);
     let first = true;
     while (lines.length) {
       if (fy == null || fy + 60 > BOTTOM) { newPage(); fy = MARGIN; }
       group("Sect", {}, () => {
         fy += bar(first ? "Notes" : "Notes (continued)", L, fy, CW);
         const fit0 = Math.max(1, Math.floor((BOTTOM - fy) / (BODY * LINE)));
-        leaf("P", {}, () => lines.slice(0, fit0).forEach((ln, i) => draw(ln, L, fy + i * BODY * LINE, BODY, 400, { x: L, y: fy, w: CW, h: fit0 * BODY * LINE })));
+        leaf("P", {}, () => lines.slice(0, fit0).forEach((ln, i) => draw(ln, L, fy + i * BODY * LINE, BODY, 400, { x: L, y: fy, w: CW, h: fit0 * BODY * LINE }, "text", rec ? "notes" : null)));
       });
       const fit = Math.max(1, Math.floor((BOTTOM - fy) / (BODY * LINE)));
       fy += Math.min(fit, lines.length) * BODY * LINE + 8;

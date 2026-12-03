@@ -58,6 +58,9 @@ bonding (p.46, p.137), refusals.
 9. Sheet: "Print sheet" on a character opens a PDF; try A4 and the readable font; print one page on paper and mark a
    condition box with a pencil. Download the Markdown stat block and open it in a Markdown viewer. On Account, turn
    on the readable font: the site changes at once, a second device shows it after sign-in, and "Print sheet" uses it. Look at `npm run sheet:snapshots`-style renders after any layout change.
+   Record Sheet style: print a decker (Glitch) and a mage (Hexen) on Letter AND A4, lay page 1–2 beside the book's
+   p.285–286 — every box in its place, the monitor's wound levels at boxes 1, 3, 6, 10, the deck's persona slots
+   filled; add 25 skills: the extra ones continue on page 3, none cut; print the table card in the style.
 10. Portraits: upload a JPEG from a phone (it has location data) — the page shows it; the sheet prints it; the stored
     file (GET …/portrait) has no EXIF. "Choose a premade one" shows the seven pregens; pick one; it prints.
 11. Table card: untick a row — "Fits on one page" stays; add many cyberware rows — it says what is over and Print

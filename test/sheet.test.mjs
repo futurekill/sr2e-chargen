@@ -36,7 +36,21 @@ const squash = (s) => String(s).replace(/\s+/g, "");
 /** Every string the model holds (what must appear on the sheet); the Fohawk style draws the attribute row, the stat
  * strip and the priorities instead of the Classic tables. */
 const layoutOf = (style) => SHEET_STYLES.find(s => s.key === style).layout;
-const strings = (m, style = "classic") => [m.title,
+/** The Record Sheet (docs/PLAN-record-sheet.md) prints the book's boxes: every value it holds, in its own words. */
+const recordStrings = (m) => {
+  const d = m.detail, ids = m.rowIds, v = m.vehicleStats?.[0], deck = m.record.deck;
+  return [m.title, m.bio.race, ...m.header.filter(([k]) => !["Metatype", "Karma Pool", "Good Karma", "Total Karma"].includes(k)).map(([k, x]) => `${k}: ${x}`),
+    ...m.attributes.map(([, x]) => x), ...m.pools.flat().filter(x => x !== "Combat"), ...m.stats.filter(([k]) => /Karma/.test(k)).map(([, x]) => x),
+    ...m.skills.flatMap(sk => [sk[2] ? `${sk[0]} (${sk[2]})` : sk[0], sk[1]]),
+    ...m.spells.flatMap((row, i) => { const x = d.spells[ids.spells[i]]; return [`${row[0]} (${x.force})`, x.type, x.range, x.target, x.duration, x.drain]; }),
+    ...m.cyberware.flatMap(c => [c[0], [c[1], c[2]].filter(Boolean).join(" · ")]), ...(m.bioware ?? []).flatMap(c => [c[0], [c[1], c[2]].filter(Boolean).join(" · ")]),
+    ...m.attacks.flatMap((a, i) => { const w = d.weapons[ids.attacks[i]]; return [w.ref ? `${a[0]} (cyberware)` : a[0], w.type, w.conceal, w.reach, w.mode, w.short, w.medium, w.long, w.extreme, w.ammo, w.damage || a[1], w.mods]; }),
+    ...m.record.armorGear.flatMap(r => r.cells), ...m.record.gameNotes.flatMap(r => r.cells), ...(m.contacts ?? []).map(c => c.text),
+    ...(v ? [v.name, v.handling, v.speed, v.body, v.armor, v.signature, v.pilot, v.notes] : []), ...m.vehicles.slice(1).flat(),
+    ...(deck ? [deck.name, deck.mpcp, deck.hardening, deck.memory, deck.storage, deck.load, deck.io, deck.response].map(String) : []),
+    ...Object.values(m.record.slots).flat().map(p => `${p.rating}/${p.core}`), m.notes].map(String).filter(Boolean);
+};
+const strings = (m, style = "classic") => layoutOf(style) === "record" ? recordStrings(m) : [m.title,
   ...(layoutOf(style) === "classic" ? [...m.header.flat(), ...m.attributes.flat(), ...m.pools.flat(), m.armor]
     : [m.subtitle.toUpperCase(), ...m.header.filter(([k]) => !["Metatype", "Magic", "Priorities", "Karma Pool"].includes(k)).flat(),
       ...m.attrRow.flatMap(a => [a.abbr, a.value, a.natural]), ...m.stats.flatMap(([k, v]) => [k.toUpperCase(), v]), ...m.priorities.flat()]),
@@ -46,6 +60,8 @@ const strings = (m, style = "classic") => [m.title,
 for (const [name, body] of FIXTURES) for (const style of STYLES) for (const paper of Object.keys(PAPER)) for (const font of Object.keys(FONT_SETS)) {
   test(`fit: ${name} · ${style} · ${paper} · ${font}`, async () => {
     const model = sheetModel(body);
+    // The Record Sheet's NAME box is fixed: a 200-character name is refused with a message, never cut.
+    if (style === "record" && name === "huge row") return assert.rejects(renderSheet(model, { paper, font, style }), (e) => e instanceof SheetError && /Classic/.test(e.message));
     const { pdf, runs, shapes, cells, size: [W, H], margin } = await renderSheet(model, { paper, font, style });
     // 1. Every model string is placed (in order-insensitive, whitespace-free form: wrapping may split a string).
     const placed = squash(runs.filter(r => (r.kind === "text" || r.kind === "head") && !r.cell).map(r => r.text).join(""));
