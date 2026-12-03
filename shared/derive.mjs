@@ -5,7 +5,7 @@
  * character at creation can hold is composed here (no in-play state, no sourcebook ware); each step names the
  * CharacterData method it matches.
  */
-import { TABLES, adeptPowerKey, combatSenseDice, karmaPoolCapacity, karmaPoolAvailable, reactionBase, wornArmorTotals, heavyArmorPoolPenalty, astralCombatPool, strengthMinWeaponStats, naturalAttribute, racialProfile, shapeshifterOf, formModifiers, qualityEffects, wareRule, rigBonuses, unarmedDamageCode, secondhandDead, limbStats, lacingArmor, pumpEfficiency, cyberPositions, taskPoolDice, compensatedWoundPenalty } from "./rules.mjs";
+import { TABLES, adeptPowerKey, combatSenseDice, karmaPoolCapacity, karmaPoolAvailable, reactionBase, wornArmorTotals, heavyArmorPoolPenalty, astralCombatPool, strengthMinWeaponStats, naturalAttribute, racialProfile, shapeshifterOf, formModifiers, qualityEffects, wareRule, rigBonuses, unarmedDamageCode, secondhandDead, limbStats, lacingArmor, pumpEfficiency, cyberPositions, taskPoolDice, compensatedWoundPenalty, encephalonIntelligence } from "./rules.mjs";
 import { essenceOf, limbModelOf, bodyIndexOfItems } from "./purchase.mjs";
 
 /** Foundry's UNARMED_STRIKE_DATA (module/migrations.mjs): every character's fist, (Str)M Stun (p.255, p.100–101). */
@@ -90,6 +90,10 @@ export function derive({ actor, options = {} }) {
     if (i.system.noReactionBonus) exemptQuickness += amt(i.system.attributeMods?.quickness);
     activeSkillDice += num(i.system.activeSkillDice) * r;
   }
+  // Encephalon Intelligence (Shadowtech p.49; system 0.177.0): from the working encephalon's LEVEL, not attributeMods,
+  // as _collectItemModifiers (its `_wareLevels`: the highest working level).
+  const encephalonLevel = Math.max(0, ...working.filter(i => ruleOf(i) === "encephalon").map(i => num(i.system.rating)));
+  mods.intelligence += encephalonIntelligence(encephalonLevel);
   if (mtype === "physical_adept") for (const p of items.filter(i => i.type === "adept_power")) {
     const lvl = Math.max(1, num(p.system.level) || 1);
     for (const [k, v] of Object.entries(p.system.attributeMods ?? {})) if (k in mods) { mods[k] += num(v) * lvl; adept[k] += num(v) * lvl; }
@@ -162,7 +166,7 @@ export function derive({ actor, options = {} }) {
     controlRigger2: rigBonuses({ vcr, mbw: mbwLevel, reaction: reactionBase(limbs.anyCyber ? limbs.avgQuicknessReaction : natural.quickness, attributes.intelligence, 0) }).controlPool,
     hacking: mpcp > 0 ? skill("computer") + reaction : 0,
     // Rigger 2's Task Pool (a world setting): the working encephalon's and cerebral booster's levels (PLAN-M5k).
-    taskRigger2: taskPoolDice({ encephalon: Math.max(0, ...working.filter(i => ruleOf(i) === "encephalon").map(i => num(i.system.rating))),
+    taskRigger2: taskPoolDice({ encephalon: encephalonLevel,
       cerebralBooster: Math.max(0, ...bioWorking.filter(i => ruleOf(i) === "cerebral-booster").map(i => num(i.system.rating))) })
   };
 

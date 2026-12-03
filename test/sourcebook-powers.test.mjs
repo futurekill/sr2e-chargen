@@ -50,7 +50,7 @@ test("M5n: Enhanced Perception's tier items are priced together; Attribute Boost
 });
 
 test("M5n parity: an app-built adept with Mystic Armor, Enhanced Perception and Body Control derives as Foundry 0.166.0", (t) => {
-  const fx = JSON.parse(readFileSync(new URL("fixtures/parity/powers-v0.176.0.json", import.meta.url), "utf8"));
+  const fx = JSON.parse(readFileSync(new URL("fixtures/parity/powers-v0.178.0.json", import.meta.url), "utf8"));
   const system = JSON.parse(readFileSync(new URL("../content/sr2e-foundryvtt/system.json", import.meta.url), "utf8"));
   const skip = parityPinSkip(fx.version, system.version);
   if (skip) t.diagnostic(skip);   // the version stamp only; the values below are still checked

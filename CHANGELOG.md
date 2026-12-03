@@ -3,6 +3,13 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.5.3 — 2026-12-03
+
+### Changed
+- **Content: the system moves to v0.178.0.** An **Encephalon** now adds Intelligence by its level (+1/+1/+2/+2 for
+  Levels 1–4, Shadowtech p.49), as Foundry does since v0.177.0, so Reaction and the pools follow. A character with an
+  Encephalon shows the same Intelligence here and in Foundry.
+
 ## 1.5.2 — 2026-12-03
 
 ### Changed
