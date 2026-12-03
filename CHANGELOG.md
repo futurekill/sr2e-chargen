@@ -3,6 +3,12 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.5.2 — 2026-12-03
+
+### Changed
+- **Print NPC strips** sits at the foot of the NPCs group (in Characters when you have no NPCs), not under the
+  whole list.
+
 ## 1.5.1 — 2026-12-03
 
 1.5.0 was tagged but never released (its CI failed: a test needed the built catalog; CodeQL flagged the

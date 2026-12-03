@@ -485,7 +485,7 @@ On the **Print** tab, choose the style, paper and font, then:
 - **Print card**: the one-page table card (tick its rows on the same tab). The page says whether it fits on one page, and which rows run over.
 - **Stat block (Markdown)**: the character as text, for a forum post or your notes.
 
-In the **Library**, tick characters and NPCs (up to 25) and **Print NPC strips**: the core book's NPC strip page
+In the **Library**, tick characters and NPCs (up to 25) and **Print NPC strips** (at the foot of the NPCs group): the core book's NPC strip page
 (p.312), five to a page — Attributes, the condition monitors and a Weapons / Spells / Notes box each; notes that don't
 fit continue after the strips.
 

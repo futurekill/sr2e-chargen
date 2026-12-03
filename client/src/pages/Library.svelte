@@ -29,6 +29,8 @@
     const next = new Set(closed); if (open) next.delete(k); else next.add(k); closed = next;
     try { localStorage.setItem("library.closed", JSON.stringify([...next])); } catch { /* private mode */ }
   }
+  // The strips button lives in the NPCs group (user, 2026-12-03); with no NPCs, in Characters.
+  const stripHome = $derived(groups.some(g => g.k === "npc") ? "npc" : "character");
   const stripIds = $derived(groups.flatMap(g => g.all).filter(d => picked.has(d.id)).map(d => d.id));
   // Ticked rows the filter or a closed group hides still print: say how many, so nobody prints a surprise.
   const hiddenPicks = $derived(stripIds.length - groups.filter(g => !closed.has(g.k)).flatMap(g => g.shown).filter(d => picked.has(d.id)).length);
@@ -134,16 +136,16 @@
           {/each}
         </ul>
       {:else}<p class="muted">Nothing here matches “{filter.trim()}”.</p>{/if}
+      {#if g.k === stripHome}
+        <p class="row strips">
+          {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} target="_blank" rel="noopener">Print NPC strips ({stripIds.length})</a>
+          {:else}<button type="button" disabled>Print NPC strips ({stripIds.length})</button>{/if}
+          {#if stripIds.length}<button type="button" class="quiet" onclick={() => (picked = new Set())}>Clear</button>{/if}
+          <span class="muted small" aria-live="polite">{stripIds.length > STRIP_MAX ? `Tick ${STRIP_MAX} at most for one print.` : stripIds.length ? "The book's NPC strips (p.312), five to a page." : "Tick characters and NPCs to print them as the book's NPC strips."}{hiddenPicks > 0 ? ` ${hiddenPicks} ticked ${hiddenPicks === 1 ? "is" : "are"} hidden by the filter or a closed group.` : ""}</span>
+        </p>
+      {/if}
     </details>
   {/each}
-  {#if docs.some(d => stripKinds.includes(d.kind))}
-    <p class="row strips">
-      {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} target="_blank" rel="noopener">Print NPC strips ({stripIds.length})</a>
-      {:else}<button type="button" disabled>Print NPC strips ({stripIds.length})</button>{/if}
-      {#if stripIds.length}<button type="button" class="quiet" onclick={() => (picked = new Set())}>Clear</button>{/if}
-      <span class="muted small" aria-live="polite">{stripIds.length > STRIP_MAX ? `Tick ${STRIP_MAX} at most for one print.` : stripIds.length ? "The book's NPC strips (p.312), five to a page." : "Tick characters and NPCs to print them as the book's NPC strips."}{hiddenPicks > 0 ? ` ${hiddenPicks} ticked ${hiddenPicks === 1 ? "is" : "are"} hidden by the filter or a closed group.` : ""}</span>
-    </p>
-  {/if}
 {/if}
 
 {#if archived.length}
