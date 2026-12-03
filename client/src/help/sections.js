@@ -15,7 +15,8 @@ export const SECTIONS = [
         "Pick a **handle** (3–32 letters, digits, dot, dash or underscore) and a **password** of 12 characters or more, then **Create account**.",
         "Lost your password? Ask the node's admin for a **reset link**: it also works once. There is no email." ] },
       { id: "library", title: "The library", steps: [
-        "The **Library** lists everything you have made: characters, vehicles, NPCs and drafts.",
+        "The **Library** lists everything you have made, in groups: Characters, NPCs, Vehicles and Drafts. Click a group's heading to close or open it; the number beside it says how many it holds. This browser remembers the groups you closed.",
+        "Type part of a name in **Filter** to show only the matches. While you filter, each heading shows \"3 of 12\".",
         "To start something, type a name, choose its **Kind** and press **Start**. A vehicle asks for a model; an NPC can start from a book NPC.",
         "**Archive** hides a document from the main list without deleting it. **Deleted** documents stay restorable for 30 days.",
         "Characters, vehicles and NPCs save each change as you make it, with a **revision** for every save.",
@@ -157,7 +158,11 @@ export const SECTIONS = [
         "The preview lists every value that changes; **Apply** once. Values round to the nearest (house ruling R22)." ] },
       { id: "ratings", title: "Threat and Professional Ratings", steps: [
         "**Professional Rating** 1–4 shows when the NPC withdraws from a fight. Where the book prints a range, pick one.",
-        "**Threat Rating**: type it, or take it from a Skill Success Table difficulty (SR2 p.68) or the team's Karma (1 per 100). An NPC with a Threat Rating exports with Roll Threat dice on: Foundry adds the Threat dice to every test and uses no Dice Pools for it (SR2 p.187)." ] }
+        "**Threat Rating**: type it, or take it from a Skill Success Table difficulty (SR2 p.68) or the team's Karma (1 per 100). An NPC with a Threat Rating exports with Roll Threat dice on: Foundry adds the Threat dice to every test and uses no Dice Pools for it (SR2 p.187)." ] },
+      { id: "strips", title: "Print NPC strips", steps: [
+        "In the Library, tick characters and NPCs (up to 25), then **Print NPC strips**: the core book's NPC strips (SR2 p.312), five to a page, in list order. The paper and font are the ones the Print tab last used in this browser. Ticked rows that the filter or a closed group hides still print; the line beside the button says how many. **Clear** unticks them all.",
+        "Each strip has the name, the **Attributes** with Reaction and Initiative, the **Condition Monitor** (Stun and Physical, ten boxes each, blank for pencil; a character's marked damage shows) and **Weapons / Spells / Notes**: pools or Threat Rating, armor, skills, each weapon's damage, modes, ranges and ammo, spells, powers, ware, gear, Professional Rating, the book description and your notes.",
+        "What doesn't fit a strip's notes box continues after the strips, under its name. Contacts, lifestyle and the money history are not on a strip: print the character's sheet for those." ] }
     ]
   },
   {

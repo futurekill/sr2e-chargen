@@ -3,6 +3,22 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.5.0 — 2026-12-02
+
+### Added
+- **NPC strips**: tick characters and NPCs in the Library and **Print NPC strips** — the core book's NPC strip page
+  (p.312), five to a page: name, Attributes with Reaction and Initiative, the Stun and Physical condition monitors
+  (wound levels, penalties, overflow) and Weapons / Spells / Notes (pools or Threat Rating, armor, skills, weapons with
+  damage, modes, ranges and ammo, spells, powers, ware, gear, Professional Rating, the book description, your notes).
+  Up to 25 at a time; what doesn't fit a notes box continues after the strips, never cut.
+- The Library has a **Filter** box (part of a name) and groups its list by kind — Characters, NPCs, Vehicles,
+  Drafts. Each group opens and closes; its heading shows how many it holds ("3 of 12" while filtering). This
+  browser remembers which groups you closed.
+
+### Changed
+- Every PDF stops at 30 pages while it is drawn (it was checked after drawing), so an oversized print is refused at
+  once.
+
 ## 1.4.0 — 2026-12-02
 
 ### Added

@@ -5,7 +5,7 @@ import { VEHICLE_OPS, vehicleActor } from "../../shared/vehicle.mjs";
 import { NPC_OPS, NPC_OPTIONAL, npcActor } from "../../shared/npc.mjs";
 import { entryOf } from "../catalog.mjs";
 import { toFoundryActor, vehicleToFoundry } from "../../shared/foundry.mjs";
-import { renderSheetPdf, processPortraitJob } from "../sheet/index.mjs";
+import { renderSheetPdf, renderStripsPdf, processPortraitJob } from "../sheet/index.mjs";
 import { checkUpload, PortraitError, MAX_UPLOAD, TYPES } from "../portrait/check.mjs";
 import { Refused } from "../auth/accounts.mjs";
 import { createHash } from "node:crypto";
@@ -14,6 +14,7 @@ import { statBlock } from "../sheet/markdown.mjs";
 import { SHEET_STYLE_KEYS } from "../../shared/sheet-styles.mjs";
 
 const UUID = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+export const STRIP_MAX = 25;   // strips per print (5 pages)
 const idParams = { type: "object", required: ["id"], properties: { id: { type: "string", pattern: UUID }, n: { type: "string", pattern: "^[1-9][0-9]{0,8}$" } } };   // no coercion anywhere: numbers in the URL are checked strings
 const keyHeader = { type: "object", required: ["idempotency-key"], properties: { "idempotency-key": { type: "string", pattern: UUID } } };
 const revisionBody = { type: "object", additionalProperties: false, required: ["revision"], properties: { revision: { type: "integer", minimum: 1 } } };
@@ -128,6 +129,26 @@ export default async function documentRoutes(app) {
     body._linked = await L.linkedVehicles(req.ctx.db, me(req), body);   // read now, never stored (PLAN-garage 7)
     const pdf = await renderSheetPdf(body, { paper: req.query.paper ?? "letter", font, style: req.query.style ?? SHEET_STYLE_KEYS[0], portrait });
     reply.header("content-disposition", `inline; filename="sheet-${document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
+    return pdf;
+  });
+  // NPC strips (docs/PLAN-strip-sheet.md 5): up to 25 of the user's characters and NPCs, five to a page, in the order
+  // asked. The same per-user limit and render queue as the sheet.
+  const UUIDS = `^${UUID.slice(1, -1)}(,${UUID.slice(1, -1)}){0,${STRIP_MAX - 1}}$`;
+  app.get("/strips.pdf", { config: { rateLimit: { max: 6, timeWindow: "1 minute", keyGenerator: (req) => `sheet:${me(req)}` } },
+    schema: { querystring: { type: "object", additionalProperties: false, required: ["ids"], properties: { ids: { type: "string", pattern: UUIDS }, paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] } } } } },
+  async (req, reply) => {
+    const ids = [...new Set(req.query.ids.toLowerCase().split(","))];
+    const items = [];
+    for (const id of ids) {
+      const { document, body } = await L.getDocument(req.ctx, me(req), id);   // the owner check; another user's → 404
+      if (document.deletedAt != null) return reply.code(404).send({ error: "No such document.", code: "not-found" });   // as a missing one (strips r1 #2)
+      if (document.kind !== "character" && document.kind !== "npc") return reply.code(409).send({ error: "Only characters and NPCs print as strips.", code: "wrong-kind" });
+      if (document.kind === "character") body._linked = await L.linkedVehicles(req.ctx.db, me(req), body);   // read now, never stored (strips r3 #1)
+      items.push({ kind: document.kind, body });
+    }
+    const font = req.query.font ?? (req.session.user.prefs?.readableFont ? "readable" : "standard");
+    const pdf = await renderStripsPdf(items, { paper: req.query.paper ?? "letter", font });
+    reply.header("content-disposition", 'inline; filename="npc-strips.pdf"').header("cache-control", "no-store").type("application/pdf");
     return pdf;
   });
   // The one-page table card (docs/PLAN-sheet.md slice 4): the chosen rows; refused when they don't fit.

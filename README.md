@@ -354,7 +354,8 @@ what is left.
 
 On **Library**, type a street name, keep **Character** as the kind, and **Start**. (A *draft* is a free-text note,
 for ideas.) Every change saves itself and keeps a revision. A deleted character stays under **Deleted** for 30 days,
-where **Restore** brings it back.
+where **Restore** brings it back. The Library groups its list by kind (Characters, NPCs, Vehicles, Drafts); click a
+group's heading to close it (its count stays), and type in **Filter** to find one by name.
 
 ### The steps
 
@@ -483,6 +484,10 @@ On the **Print** tab, choose the style, paper and font, then:
   on US Letter or A4, in your account's font or the readable font.
 - **Print card**: the one-page table card (tick its rows on the same tab). The page says whether it fits on one page, and which rows run over.
 - **Stat block (Markdown)**: the character as text, for a forum post or your notes.
+
+In the **Library**, tick characters and NPCs (up to 25) and **Print NPC strips**: the core book's NPC strip page
+(p.312), five to a page — Attributes, the condition monitors and a Weapons / Spells / Notes box each; notes that don't
+fit continue after the strips.
 
 ### Your garage (vehicles)
 

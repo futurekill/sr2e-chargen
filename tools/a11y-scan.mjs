@@ -91,6 +91,9 @@ function pages(docs, login) {
     { key: "library", url: "/", title: /^Library · /, open: true },
     { key: "library npc form", url: "/", title: /^Library · /, act: (p) => pickKind(p, "npc"), expect: ["Start from"] },
     { key: "library vehicle form", url: "/", title: /^Library · /, act: (p) => pickKind(p, "vehicle"), expect: ["Model"] },
+    { key: "library filtered", url: "/", title: /^Library · /, act: (p) => filterLibrary(p, "zz-no-match"), expect: ["Filter"] },
+    { key: "library group closed", url: "/", title: /^Library · /, act: closeGroup },
+    { key: "library strips ticked", url: "/", title: /^Library · /, act: tickStrips, expect: ["Select Whisper NPC for NPC strips"] },
     { key: "catalog", url: "/catalog", title: /^Catalog · /, act: openFirstEntry, expect: [] },
     { key: "account", url: "/account", title: /^Account · /, saveFocus: [["Theme", "ArrowDown"], ["Use an easy-to-read font", "Space"]] },
     { key: "admin", url: "/admin", title: /^Admin · / },
@@ -120,6 +123,24 @@ function pages(docs, login) {
 }
 async function pickKind(p, kind) {
   await p.evaluate((k) => { const s = [...document.querySelectorAll("label")].find(l => l.textContent.trim().startsWith("Kind"))?.querySelector("select"); s.value = k; s.dispatchEvent(new Event("change", { bubbles: true })); }, kind);
+  await settle(p);
+}
+/** The Library's filter box and its collapsible groups. */
+async function filterLibrary(p, text) {
+  await p.evaluate((t) => { const i = document.querySelector('input[type="search"]'); i.value = t; i.dispatchEvent(new Event("input", { bubbles: true })); }, text);
+  await settle(p);
+}
+async function closeGroup(p) {
+  await p.evaluate(() => document.querySelector("details.group > summary")?.click());
+  await settle(p);
+  await p.evaluate(() => document.querySelector("details.group > summary")?.click());   // and open again: the state is remembered both ways
+  await settle(p);
+  await p.evaluate(() => document.querySelector("details.group > summary")?.click());
+  await settle(p);
+}
+/** NPC strips (docs/PLAN-strip-sheet.md 6): tick the first two characters or NPCs. */
+async function tickStrips(p) {
+  await p.evaluate(() => [...document.querySelectorAll('label.check input[type="checkbox"]')].slice(0, 2).forEach(c => c.click()));
   await settle(p);
 }
 async function openFirstEntry(p) {

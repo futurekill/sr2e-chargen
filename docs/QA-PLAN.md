@@ -26,7 +26,11 @@ prices (rated × quantity, ammo boxes), cybereye accessories (p.247), Essence an
 bonding (p.46, p.137), refusals.
 
 ## Manual walk-through (run on the dev server before a release)
-1. Library: make a character; it opens on its page. Make a draft; it opens as a text page.
+1. Library: make a character; it opens on its page. Make a draft; it opens as a text page. Back in the Library: the
+   list is grouped Characters / NPCs / Vehicles / Drafts with counts; close NPCs (the count stays), reload — it stays
+   closed; type part of a name in Filter — headings read "x of N", a group without a match says so, Archived and
+   Deleted filter too. Tick an NPC, filter it out: the strips line says "1 ticked is hidden…"; **Clear** unticks it.
+   Clear the filter and open NPCs again.
 2. Priorities: give all five letters; pick a letter another category has — the two swap. The rules check updates.
 3. Metatype: choose an elf with Race B — the check shows the rule with p.44. Turn on More Metahumans and give Race C —
    the problem goes away.
@@ -61,6 +65,11 @@ bonding (p.46, p.137), refusals.
    Record Sheet style: print a decker (Glitch) and a mage (Hexen) on Letter AND A4, lay page 1–2 beside the book's
    p.285–286 — every box in its place, the monitor's wound levels at boxes 1, 3, 6, 10, the deck's persona slots
    filled; add 25 skills: the extra ones continue on page 3, none cut; print the table card in the style.
+9b. NPC strips: in the Library tick three book NPCs (one a contact with a Professional Rating range), one archetype and a
+   finished character; Print NPC strips on Letter AND A4; lay page 1 beside the book's p.312 — the three boxes in their
+   places, "LIGHT/MODERATE/SERIOUS/DEADLY STUN" above the Stun boxes and "… WOUND" below Physical, the penalties
+   between; the character's marked damage shows; tick 26: the button says 25 at most. Automatic: test/strip-sheet,
+   the "NPC strips" route test, the tagged-PDF strips test, the a11y state "library strips ticked".
 10. Portraits: upload a JPEG from a phone (it has location data) — the page shows it; the sheet prints it; the stored
     file (GET …/portrait) has no EXIF. "Choose a premade one" shows the seven pregens; pick one; it prints.
 11. Table card: untick a row — "Fits on one page" stays; add many cyberware rows — it says what is over and Print

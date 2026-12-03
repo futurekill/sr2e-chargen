@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../shared/sheet-styles.mjs";
 import { drawRecord } from "./record.mjs";
+import { drawStrips } from "./strip.mjs";
 
 export class SheetError extends Error {
   constructor(message, overflow = null) { super(message); this.overflow = overflow; }
@@ -59,7 +60,12 @@ export const STYLES = SHEET_STYLE_KEYS;
 const HEADS = { attacks: ["Weapon", "Damage", "Skill"], skills: ["Skill", "Rating", "Concentration · Specialization"] };
 const INK = "#0e0e10", ACCENT = "#c8006a", MUTED = "#55555d", BRASS = "#705024";   // magenta also differs by weight: never colour alone
 
-export async function renderSheet(model, { paper = "letter", font = "standard", style = "fohawk" } = {}) {
+/** The most pages any print may have: a render stops at the cap instead of drawing everything first (strips r2 #3). */
+export const MAX_PAGES = 30;
+/** `layout: "strips"` (internal, not a style; docs/PLAN-strip-sheet.md 2): `model.strips` printed as the book's NPC
+ *  strips, in the Record Sheet's look. */
+export async function renderSheet(model, { paper = "letter", font = "standard", style = "fohawk", layout = null } = {}) {
+  if (layout === "strips") style = "record";
   if (!PAPER[paper]) throw new SheetError("Unknown paper size.");
   if (!FONT_SETS[font]) throw new SheetError("Unknown font set.");
   if (!STYLES.includes(style)) throw new SheetError("Unknown sheet style.");
@@ -137,7 +143,10 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
     return lines.length * s * LINE;
   };
 
-  const newPage = () => { doc.addPage({ size: [W, H], margin: 0 }); page++; };
+  const newPage = () => {
+    if (page >= MAX_PAGES) throw new SheetError(layout === "strips" ? `These strips would be more than ${MAX_PAGES} pages — print fewer at a time.` : `This sheet would be more than ${MAX_PAGES} pages; the limit is ${MAX_PAGES}.`);
+    doc.addPage({ size: [W, H], margin: 0 }); page++;
+  };
   /** A black band with a clipped right corner (Fohawk), outlined in ink-saver. */
   const band = (x, y, w, h, cut = 7) => {
     shapes.push({ kind: "band", page, x, y, w, h });
@@ -255,6 +264,11 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
   // ── Page 1: the at-the-table sections, in fixed places ──────────────────────────────────────────────────────
   newPage();
   const L = MARGIN, R = W - MARGIN, CW = R - L, colW = (CW - 18) / 2, X2 = L + colW + 18, BOTTOM = H - MARGIN - 14;
+  if (layout === "strips") {   // before any character-specific setup (strips r2 #1)
+    const flow = drawStrips({ doc, paper, L, T: MARGIN, CW, BOTTOM, wrap, width, draw, leaf, group, art, shapes, rule, newPage, pageNo: () => page,
+      top, stack, runs, cells: cellText, SheetError, C: { INK, MUTED, FLOOR, LABEL, LABEL_FLOOR, LINE } }, model.strips);
+    return finish(flow, null, "");
+  }
   const active = model.skills.filter(s => s[3] === "active").map(([n, r, sub]) => [n, r, sub]);
   const overflowText = () => `Physical overflow: ${model.monitors.filled.overflow ? `${model.monitors.filled.overflow} of ` : "up to "}${model.monitors.overflow} boxes (Body)`;
   /** Condition monitors: pencil boxes; Fohawk marks the wound levels (L 1, M 3, S 6, D 10 boxes, p.112). */
@@ -421,42 +435,46 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
     if (overflow.length) throw new SheetError(`The card is too full: ${overflow.map(o => `${o.rows} ${o.section.toLowerCase()}`).join(", ")} don't fit. Untick something.`, overflow);
     flow.length = 0;
   }
-  for (let [title, rows, cols, heads] of flow) {
-    while (rows.length) {
-      if (fy == null || fy + 60 > BOTTOM) { newPage(); fy = MARGIN; }
-      const out = table(title, rows, cols, L, fy, CW, BOTTOM, { heads });
-      if (!out.placed) { newPage(); fy = MARGIN; const again = table(title, rows, cols, L, fy, CW, BOTTOM, { heads }); if (!again.placed) throw new SheetError(`${title}: a row is taller than a page.`); rows = again.rest; fy = again.y; }
-      else { rows = out.rest; fy = out.y; }
-      title = title.endsWith("(continued)") ? title : `${title} (continued)`;
+  return finish(flow, fy, rec ? rec.notesRest : model.notes, !!rec);
+
+  /** The continuation flow, the notes, the footer, the finished PDF (every layout). */
+  async function finish(flow, fy, notesText, notesCells = false) {
+    for (let [title, rows, cols, heads] of flow) {
+      while (rows.length) {
+        if (fy == null || fy + 60 > BOTTOM) { newPage(); fy = MARGIN; }
+        const out = table(title, rows, cols, L, fy, CW, BOTTOM, { heads });
+        if (!out.placed) { newPage(); fy = MARGIN; const again = table(title, rows, cols, L, fy, CW, BOTTOM, { heads }); if (!again.placed) throw new SheetError(`${title}: a row is taller than a page.`); rows = again.rest; fy = again.y; }
+        else { rows = out.rest; fy = out.y; }
+        title = title.endsWith("(continued)") ? title : `${title} (continued)`;
+      }
     }
-  }
-  const notesText = rec ? rec.notesRest : model.notes;
-  if (notesText) {
-    let lines = wrap(notesText, BODY, CW, 400);
-    let first = true;
-    while (lines.length) {
-      if (fy == null || fy + 60 > BOTTOM) { newPage(); fy = MARGIN; }
-      group("Sect", {}, () => {
-        fy += bar(first ? "Notes" : "Notes (continued)", L, fy, CW);
-        const fit0 = Math.max(1, Math.floor((BOTTOM - fy) / (BODY * LINE)));
-        leaf("P", {}, () => lines.slice(0, fit0).forEach((ln, i) => draw(ln, L, fy + i * BODY * LINE, BODY, 400, { x: L, y: fy, w: CW, h: fit0 * BODY * LINE }, "text", rec ? "notes" : null)));
-      });
-      const fit = Math.max(1, Math.floor((BOTTOM - fy) / (BODY * LINE)));
-      fy += Math.min(fit, lines.length) * BODY * LINE + 8;
-      lines = lines.slice(fit);
-      first = false;
-      if (lines.length) fy = BOTTOM + 1;
+    if (notesText) {
+      let lines = wrap(notesText, BODY, CW, 400);
+      let first = true;
+      while (lines.length) {
+        if (fy == null || fy + 60 > BOTTOM) { newPage(); fy = MARGIN; }
+        group("Sect", {}, () => {
+          fy += bar(first ? "Notes" : "Notes (continued)", L, fy, CW);
+          const fit0 = Math.max(1, Math.floor((BOTTOM - fy) / (BODY * LINE)));
+          leaf("P", {}, () => lines.slice(0, fit0).forEach((ln, i) => draw(ln, L, fy + i * BODY * LINE, BODY, 400, { x: L, y: fy, w: CW, h: fit0 * BODY * LINE }, "text", notesCells ? "notes" : null)));
+        });
+        const fit = Math.max(1, Math.floor((BOTTOM - fy) / (BODY * LINE)));
+        fy += Math.min(fit, lines.length) * BODY * LINE + 8;
+        lines = lines.slice(fit);
+        first = false;
+        if (lines.length) fy = BOTTOM + 1;
+      }
     }
+    // Footer on every page.
+    const pages = page;
+    for (let p = 1; p <= pages; p++) {
+      doc.switchToPage(p - 1);
+      page = p;
+      art(() => draw(`Page ${p} of ${pages}`, L, H - MARGIN - 9, LABEL, 400, { x: L, y: H - MARGIN - 9, w: CW, h: 12 }, "footer"), "Pagination");   // the title is in the header, in full
+    }
+    root.end();
+    doc.end();
+    await done;
+    return { pdf: Buffer.concat(chunks), runs, shapes, cells: cellText, pages, size: [W, H], margin: MARGIN };
   }
-  // Footer on every page.
-  const pages = page;
-  for (let p = 1; p <= pages; p++) {
-    doc.switchToPage(p - 1);
-    page = p;
-    art(() => draw(`Page ${p} of ${pages}`, L, H - MARGIN - 9, LABEL, 400, { x: L, y: H - MARGIN - 9, w: CW, h: 12 }, "footer"), "Pagination");   // the title is in the header, in full
-  }
-  root.end();
-  doc.end();
-  await done;
-  return { pdf: Buffer.concat(chunks), runs, shapes, cells: cellText, pages, size: [W, H], margin: MARGIN };
 }

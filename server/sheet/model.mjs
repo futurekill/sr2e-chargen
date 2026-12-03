@@ -152,18 +152,28 @@ function spellDetail(s) {
 
 /** The Weapons box's columns, by attack id in d.weapons order (r1 #12): a weapon item, a cyber weapon (a reference: its
  *  owning row is in Cyberware, r4 #2) or the innate Unarmed Strike. Nothing invented: a field the item lacks is blank. */
+/** One weapon's printed fields (the Record Sheet's row, the strip's line; PLAN-strip-sheet 1): from its stored `system`;
+ *  `w` carries the derived damage code, Concealability and Reach when there are any (a character), else the stored ones. */
+export function weaponFields(s, w = s, { smartlink = false, cyber = false } = {}) {
+  const n = (v) => (Number(v) > 0 ? String(v) : "");
+  const modes = Object.entries(s.firingModes ?? {}).filter(([, on]) => on).map(([k]) => k.toUpperCase()).join("/");
+  const r = s.ranges ?? {}, ammo = s.ammo?.max > 0 ? `${s.ammo.current ?? 0}/${s.ammo.max}${s.ammo.type ? ` ${plain(s.ammo.type, 20)}` : ""}` : "";
+  const mods = [s.recoilComp > 0 ? `RC ${s.recoilComp}` : "", smartlink && s.smartgunCompatible ? "Smartgun" : ""].filter(Boolean).join(", ");
+  return { ref: cyber, type: cyber ? "Cyber" : cap(plain(s.weaponType ?? "")), conceal: w.concealability == null ? "" : String(w.concealability),
+    // A melee weapon's Reach 0 is a value (code r1 #5); a gun has none.
+    reach: s.weaponType === "melee" || w.reach > 0 ? String(w.reach ?? 0) : "", mode: modes, short: n(r.short), medium: n(r.medium), long: n(r.long), extreme: n(r.extreme), ammo, damage: plain(w.damageCode ?? "", 20), mods };
+}
+/** The strip's one-line weapon: "Ares Predator (Firearm): 9M, SA, ranges 5/20/40/60, ammo 15/15 pistol, Conceal 5". */
+export function weaponLine(name, f) {
+  const ranges = [f.short, f.medium, f.long, f.extreme].some(Boolean) ? `ranges ${[f.short, f.medium, f.long, f.extreme].map(v => v || "–").join("/")}` : "";
+  return `${plain(name)}${f.type ? ` (${f.type})` : ""}: ${[f.damage, f.mode, ranges, f.ammo ? `ammo ${f.ammo}` : "", f.mods, f.reach ? `Reach ${f.reach}` : "", f.conceal ? `Conceal ${f.conceal}` : ""].filter(Boolean).join(", ")}`;
+}
 function weaponDetails(d, items) {
   const all = [...items, UNARMED_STRIKE];
   const smartlink = items.some(i => i.type === "cyberware" && /smartlink/i.test(i.name) && i.system.installed !== false && !secondhandDead(i));
-  const n = (v) => (Number(v) > 0 ? String(v) : "");
   return Object.fromEntries(d.weapons.map(w => {
-    const i = all.find(x => x._id === w.id), s = i?.system ?? {}, cyber = i?.type === "cyberware";
-    const modes = Object.entries(s.firingModes ?? {}).filter(([, on]) => on).map(([k]) => k.toUpperCase()).join("/");
-    const r = s.ranges ?? {}, ammo = s.ammo?.max > 0 ? `${s.ammo.current ?? 0}/${s.ammo.max}${s.ammo.type ? ` ${plain(s.ammo.type, 20)}` : ""}` : "";
-    const mods = [s.recoilComp > 0 ? `RC ${s.recoilComp}` : "", smartlink && s.smartgunCompatible ? "Smartgun" : ""].filter(Boolean).join(", ");
-    return [w.id, { ref: cyber, type: cyber ? "Cyber" : cap(plain(s.weaponType ?? "")), conceal: w.concealability == null ? "" : String(w.concealability),
-      // A melee weapon's Reach 0 is a value (code r1 #5); a gun has none.
-      reach: s.weaponType === "melee" || w.reach > 0 ? String(w.reach ?? 0) : "", mode: modes, short: n(r.short), medium: n(r.medium), long: n(r.long), extreme: n(r.extreme), ammo, damage: plain(w.damageCode, 20), mods }];
+    const i = all.find(x => x._id === w.id);
+    return [w.id, weaponFields(i?.system ?? {}, w, { smartlink, cyber: i?.type === "cyberware" })];
   }));
 }
 

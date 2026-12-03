@@ -110,3 +110,19 @@ test("tagged PDF: the table card (its own render path) — tagged, in order, col
     assert.ok(r.order.some(t => t.trim() === (style === "record" ? "Name" : "Weapon")), `${style}: the attacks' column header is read`);
   }
 });
+
+test("tagged PDF: NPC strips — H1 first, each strip its name H2 then the three box H3s, monitors with alt, nothing untagged", async () => {
+  const { stripModel } = await import("../server/sheet/strip.mjs");
+  const items = [{ kind: "character", body: { ...razor, notes: "x ".repeat(2000) } }, { kind: "character", body: asBody(structuredClone(pregens.find(p => /Glitch/.test(p.name)))) }];
+  const strips = items.map(stripModel);
+  const r = await read((await renderSheet({ title: "NPC strips", strips }, { layout: "strips" })).pdf);
+  assert.equal(r.marked, true);
+  assert.deepEqual(r.untagged, []); assert.deepEqual(r.misplaced, []); assert.equal(r.thNoScope, 0);
+  assert.equal(r.roles.find(x => /^H\d$/.test(x)), "H1");
+  const boxes = ["ATTRIBUTES", "CONDITION MONITOR", "WEAPONS / SPELLS / NOTES"];
+  assert.deepEqual(r.headings.slice(0, 9), ["NPC STRIPS", ...strips.flatMap(s => [s.name, ...boxes])]);
+  assert.equal(r.roles.filter(x => x === "H2").length, 3, "one H2 a strip (its name), one for the continuation");
+  assert.equal(r.alts.filter(a => /^Stun condition monitor, 10 boxes/.test(a)).length, 2);
+  assert.equal(r.alts.filter(a => /^Physical condition monitor, 10 boxes/.test(a)).length, 2);
+  assert.ok(r.order.some(t => /Notes \(continued\)/i.test(t)), "the continuation is read too");
+});

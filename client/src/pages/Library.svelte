@@ -13,6 +13,26 @@
   let bookNpcs = $state([]), npcFrom = $state("");
   get("/api/catalog/npcs").then(r => { bookNpcs = r.npcs; }).catch(() => { /* only blank NPCs */ });
   const when = (ms) => new Date(ms).toLocaleString();
+  // NPC strips (docs/PLAN-strip-sheet.md 6): tick characters and NPCs, print them five to a page, in list order.
+  // Paper and font are the ones the character page remembers in this browser.
+  const STRIP_MAX = 25, stripKinds = ["character", "npc"];
+  let picked = $state(new Set());
+  const pick = (id, on) => { const next = new Set(picked); if (on) next.add(id); else next.delete(id); picked = next; };
+  const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+  // Grouped by kind, each group open or closed (remembered in this browser), filtered by part of a name.
+  const GROUPS = [["character", "Characters"], ["npc", "NPCs"], ["vehicle", "Vehicles"], ["draft", "Drafts"]];
+  let filter = $state(""), closed = $state(new Set((() => { try { const v = JSON.parse(pref("library.closed", "[]")); return Array.isArray(v) ? v : []; } catch { return []; } })()));
+  const matches = (d) => d.name.toLowerCase().includes(filter.trim().toLowerCase());
+  const groups = $derived(GROUPS.map(([k, title]) => { const all = (docs ?? []).filter(d => d.kind === k); return { k, title, all, shown: all.filter(matches) }; }).filter(g => g.all.length));
+  const countOf = (shown, all) => (filter.trim() ? `${shown.length} of ${all.length}` : String(all.length));
+  function toggle(k, open) {
+    const next = new Set(closed); if (open) next.delete(k); else next.add(k); closed = next;
+    try { localStorage.setItem("library.closed", JSON.stringify([...next])); } catch { /* private mode */ }
+  }
+  const stripIds = $derived(groups.flatMap(g => g.all).filter(d => picked.has(d.id)).map(d => d.id));
+  // Ticked rows the filter or a closed group hides still print: say how many, so nobody prints a surprise.
+  const hiddenPicks = $derived(stripIds.length - groups.filter(g => !closed.has(g.k)).flatMap(g => g.shown).filter(d => picked.has(d.id)).length);
+  const stripHref = $derived(`/api/documents/strips.pdf?ids=${stripIds.join(",")}&paper=${pref("sheet.paper", "letter")}${pref("sheet.fontChoice", "") ? `&font=${pref("sheet.fontChoice", "")}` : ""}`);
 
   /** Every page of a listing (a library holds up to 200; the API hands out 100 at a time). */
   async function all(query) {
@@ -96,23 +116,41 @@
 <p class="muted small import"><label class="button quiet" aria-disabled={busy}>Import a character from Foundry…<input type="file" accept="application/json,.json" class="sr-only" disabled={busy} onchange={importFoundry}></label>
   Use Foundry's <strong>Export Data</strong> on a finished character.</p>
 
+{#if docs?.length || archived.length || trash.length}
+  <p class="filter"><label><span>Filter</span><input type="search" bind:value={filter} placeholder="Part of a name" autocomplete="off"></label></p>
+{/if}
 {#if docs === null}
   <p class="muted prompt">Loading…</p>
 {:else if docs.length === 0}
   <p class="muted">Nothing on file yet. Name a character above to start one.</p>
 {:else}
-  <ul class="list">
-    {#each docs as d (d.id)}
-      <li><a class="name" href={`/doc/${d.id}`}>{d.name}</a><span class="meta">{d.kind} · rev {d.revision} · {when(d.updatedAt)}</span><button class="quiet" onclick={() => archive(d, true)} aria-label={`Archive ${d.name}`}>Archive</button></li>
-    {/each}
-  </ul>
+  {#each groups as g (g.k)}
+    <details class="group" open={!closed.has(g.k)} ontoggle={(e) => toggle(g.k, e.currentTarget.open)}>
+      <summary><h2>{g.title}</h2><span class="count">· {countOf(g.shown, g.all)}</span></summary>
+      {#if g.shown.length}
+        <ul class="list">
+          {#each g.shown as d (d.id)}
+            <li>{#if stripKinds.includes(d.kind)}<label class="check"><input type="checkbox" checked={picked.has(d.id)} onchange={(e) => pick(d.id, e.currentTarget.checked)}><span class="sr-only">Select {d.name} for NPC strips</span></label>{/if}<a class="name" href={`/doc/${d.id}`}>{d.name}</a><span class="meta">rev {d.revision} · {when(d.updatedAt)}</span><button class="quiet" onclick={() => archive(d, true)} aria-label={`Archive ${d.name}`}>Archive</button></li>
+          {/each}
+        </ul>
+      {:else}<p class="muted">Nothing here matches “{filter.trim()}”.</p>{/if}
+    </details>
+  {/each}
+  {#if docs.some(d => stripKinds.includes(d.kind))}
+    <p class="row strips">
+      {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} target="_blank" rel="noopener">Print NPC strips ({stripIds.length})</a>
+      {:else}<button type="button" disabled>Print NPC strips ({stripIds.length})</button>{/if}
+      {#if stripIds.length}<button type="button" class="quiet" onclick={() => (picked = new Set())}>Clear</button>{/if}
+      <span class="muted small" aria-live="polite">{stripIds.length > STRIP_MAX ? `Tick ${STRIP_MAX} at most for one print.` : stripIds.length ? "The book's NPC strips (p.312), five to a page." : "Tick characters and NPCs to print them as the book's NPC strips."}{hiddenPicks > 0 ? ` ${hiddenPicks} ticked ${hiddenPicks === 1 ? "is" : "are"} hidden by the filter or a closed group.` : ""}</span>
+    </p>
+  {/if}
 {/if}
 
 {#if archived.length}
   <h2>Archived</h2>
   <p class="muted">Hidden from the list above, kept as they are. Archived characters are never deleted on their own.</p>
   <ul class="list">
-    {#each archived as d (d.id)}
+    {#each archived.filter(matches) as d (d.id)}
       <li><a class="name" href={`/doc/${d.id}`}>{d.name}</a><span class="meta">archived {when(d.archivedAt)}</span><button class="quiet" onclick={() => archive(d, false)} aria-label={`Unarchive ${d.name}`}>Unarchive</button></li>
     {/each}
   </ul>
@@ -122,7 +160,7 @@
   <h2>Deleted</h2>
   <p class="muted">Gone for good 30 days after deletion.</p>
   <ul class="list">
-    {#each trash as d (d.id)}
+    {#each trash.filter(matches) as d (d.id)}
       <li><span class="name">{d.name}</span><span class="meta">deleted {when(d.deletedAt)}</span><button class="quiet" onclick={() => restore(d)}>Restore</button></li>
     {/each}
   </ul>
@@ -130,4 +168,14 @@
 
 <style>
   .import { margin-top: .75rem; }
+  .strips { margin-top: .75rem; align-items: baseline; }
+  .filter { max-width: 22rem; margin: 1rem 0 .25rem; }
+  .group { margin-top: 1rem; }
+  .group > summary { cursor: pointer; display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; min-height: 2.75rem; }
+  .group > summary h2 { display: inline; margin: 0; font-size: 1.15rem; }
+  .group > summary .count { color: var(--muted); }
+  .group > summary::-webkit-details-marker { display: none; }
+  .group > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+  .group[open] > summary::before { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .group > summary::before { transition: none; } }
 </style>

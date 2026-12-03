@@ -245,6 +245,30 @@ test("a skill is copied from the SERVER's catalog: the client names an id, never
   assert.deepEqual([set.json().body.actor.items[0].system.rating, set.json().body.actor.items[0].system.specialization.rating], [3, 7]);
 });
 
+test("NPC strips: the user's characters and NPCs print; others', deleted ones, drafts and bad ids refused", async () => {
+  const { razor, boss } = await harness();
+  const pc = (await razor.call("POST", `${D}/characters`, { name: "Strip Runner" })).json().document.id;
+  const npc = (await razor.call("POST", `${D}/npcs`, { name: "Strip Guard" })).json().document.id;
+  const ok = await razor.call("GET", `${D}/strips.pdf?ids=${npc},${pc},${npc}&paper=a4`);
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.headers["content-type"], "application/pdf");
+  assert.equal(ok.rawPayload.subarray(0, 5).toString(), "%PDF-");
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdf = await getDocument({ data: new Uint8Array(ok.rawPayload), useSystemFonts: false, isEvalSupported: false }).promise;
+  const text = (await (await pdf.getPage(1)).getTextContent()).items.map(i => i.str).join(" ");
+  assert.equal(text.split("Strip Guard").length - 1, 1, "the duplicate prints once");
+  assert.ok(text.indexOf("Strip Guard") < text.indexOf("Strip Runner"), "in the order asked");
+  assert.equal((await razor.call("GET", `${D}/strips.pdf?ids=`)).statusCode, 400, "no ids");
+  assert.equal((await razor.call("GET", `${D}/strips.pdf?ids=${Array.from({ length: 26 }, () => randomUUID()).join(",")}`)).statusCode, 400, "26 ids");
+  assert.equal((await razor.call("GET", `${D}/strips.pdf?ids=nope`)).statusCode, 400, "not a UUID");
+  assert.equal((await boss.call("GET", `${D}/strips.pdf?ids=${npc}`)).statusCode, 404, "another user's NPC");
+  const draft = await make(boss);   // a draft, as a vehicle: not a strip
+  assert.equal((await boss.call("GET", `${D}/strips.pdf?ids=${draft.id}`)).json().code, "wrong-kind");
+  const gone = (await boss.call("POST", `${D}/npcs`, { name: "Gone" })).json().document.id;
+  await boss.call("DELETE", `${D}/${gone}`, { revision: 1 });
+  assert.equal((await boss.call("GET", `${D}/strips.pdf?ids=${gone}`)).statusCode, 404, "a deleted NPC");
+});
+
 test("the printable sheet: a character's PDF, rendered in a separate process; drafts and unprintable names refused", async () => {
   const { razor } = await harness();
   const id = (await razor.call("POST", `${D}/characters`, { name: "Sheet Test" })).json().document.id;

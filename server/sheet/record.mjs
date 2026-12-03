@@ -46,14 +46,10 @@ const SHORT_HEADS = { CONCEALABILITY: "CONCEAL.", DURATION: "DUR.", MODIFIERS: "
 const SPELL_HEADS = ["NAME", "TYPE", "RANGE", "TARGET", "DURATION", "DRAIN"];
 const W_KEYS = ["type", "conceal", "reach", "mode", "short", "medium", "long", "extreme", "ammo", "damage", "mods"];
 
-export function drawRecord(ctx) {
-  const { doc, model, paper, L, T, wrap, width, draw, leaf, group, art, shapes, rule, portrait, newPage, pageNo, SheetError, C } = ctx;
-  const G = RECORD_GRID[paper];
-  // Every run drawn for a box carries the box's key (`sect`), so the tests check it lies inside its OWN box (r1 #6).
-  let cur = null, from = 0;
-  const closeBox = () => { for (const run of ctx.runs.slice(from)) run.sect ??= cur; from = ctx.runs.length; };
-  const R = (k) => { closeBox(); cur = k; const [x, y, w, h] = G[k]; return { x: L + x, y: T + y, w, h }; };
-  const flow = [];
+/** The book's drawing helpers, shared by the Record Sheet and the NPC strips (docs/PLAN-strip-sheet.md 3). `where` ends
+ *  the refusal message: "<what> doesn't fit <where>." */
+export function recordKit(ctx, where, { heading = "H2" } = {}) {
+  const { doc, wrap, width, draw, leaf, art, shapes, rule, pageNo, SheetError, C } = ctx;
   const frame = (r, kind = "frame") => {
     shapes.push({ kind, page: pageNo(), x: r.x, y: r.y, w: r.w, h: r.h });
     art(() => doc.save().lineWidth(1.2).rect(r.x + 0.6, r.y + 0.6, r.w - 1.2, r.h - 1.2).stroke(C.INK).restore());
@@ -67,14 +63,14 @@ export function drawRecord(ctx) {
     return null;
   };
   /** A fit that must succeed: a layout limit says so (print in Classic), never a crash. */
-  const must = (f, what) => { if (!f) throw new SheetError(`${what} doesn't fit the Record Sheet: print it in the Classic style.`); return f; };
+  const must = (f, what) => { if (!f) throw new SheetError(`${what} doesn't fit ${where}.`); return f; };
   ctx.must = must; ctx.fitText = fit;
   const put = ({ s, ln }, x, y, w, opts = {}) => ln.forEach((t, i) => draw(t, x, y + i * s * C.LINE, s, opts.weight ?? 400, opts.box ?? { x, y, w, h: ln.length * s * C.LINE }, opts.kind ?? "text", null, opts.color ?? "#000"));
   ctx.put = put;
   /** Centred one-line text (a band title or a label): shrinks toward the label floor; null when even that won't fit. */
   const centred = (text, r, { size = 9, weight = 700, color = "#000", kind = "text" } = {}) => {
     const f = fit(text, r.w - 4, r.h, { size, floor: C.LABEL_FLOOR, weight, lines: 1 });
-    if (!f) throw new SheetError(`"${text}" doesn't fit the Record Sheet: print it in the Classic style.`);
+    if (!f) throw new SheetError(`"${text}" doesn't fit ${where}.`);
     const tw = width(f.ln[0], f.s, weight);
     draw(f.ln[0], r.x + (r.w - tw) / 2, r.y + (r.h - f.s * C.LINE) / 2 + 0.5, f.s, weight, r, kind, null, color);
   };
@@ -82,10 +78,23 @@ export function drawRecord(ctx) {
   const box = (title, r) => {
     shapes.push({ kind: "band", page: pageNo(), x: r.x, y: r.y, w: r.w, h: BAND });
     art(() => doc.save().rect(r.x, r.y, r.w, BAND).fill(C.INK).restore());
-    leaf("H2", {}, () => centred(title, { x: r.x, y: r.y, w: r.w, h: BAND }, { color: "#fff", kind: "title" }));
+    leaf(heading, {}, () => centred(title, { x: r.x, y: r.y, w: r.w, h: BAND }, { color: "#fff", kind: "title" }));
     frame(r);
   };
   const hline = (x, y, w, h = 0.4, color = "#777") => { rule(x, y, w, h); art(() => doc.save().lineWidth(h).moveTo(x, y).lineTo(x + w, y).stroke(color).restore()); };
+  ctx.fail = (what) => { throw new SheetError(`${what} doesn't fit ${where}.`); };
+  return { fit, must, put, centred, box, frame, hline };
+}
+
+export function drawRecord(ctx) {
+  const { doc, model, paper, L, T, wrap, width, draw, leaf, group, art, shapes, portrait, newPage, pageNo, SheetError, C } = ctx;
+  const G = RECORD_GRID[paper];
+  // Every run drawn for a box carries the box's key (`sect`), so the tests check it lies inside its OWN box (r1 #6).
+  let cur = null, from = 0;
+  const closeBox = () => { for (const run of ctx.runs.slice(from)) run.sect ??= cur; from = ctx.runs.length; };
+  const R = (k) => { closeBox(); cur = k; const [x, y, w, h] = G[k]; return { x: L + x, y: T + y, w, h }; };
+  const flow = [];
+  const kit = recordKit(ctx, "the Record Sheet: print it in the Classic style"), { fit, must, put, centred, box, frame, hline } = kit;
 
   /**
    * A ruled table in a fixed box (r1 #1, r2 #2): its lines are drawn whether filled or not; rows are placed WHOLE, in
@@ -173,36 +182,8 @@ export function drawRecord(ctx) {
   if (shown < notes.length) flow.push(["Notes (header, continued)", notes.slice(shown).map(([k, v]) => [`${k}: ${v}`]), [1], null]);
 
   // ── Attributes | Condition Monitor | Karma ──────────────────────────────────────────────────────────────────
-  const attr = (n) => model.attributes.find(([k]) => k === n)?.[1] ?? "";
-  group("Sect", {}, () => {
-    const r = R("attributes");
-    box("ATTRIBUTES", r);
-    const names = ["Body", "Quickness", "Strength", "Charisma", "Intelligence", "Willpower", "Essence", "Magic"];
-    const nameW = r.w * 0.44, valW = r.w * 0.2, rx = r.x + nameW + valW + 8, rw = r.x + r.w - 4 - rx;
-    group("Table", {}, () => names.forEach((n, i) => {
-      const y = r.y + BAND + 1 + i * 10.6, label = n === "Magic" ? "(Magic)" : n, v = attr(n);
-      const lf = must(fit(label, nameW - 4, 10.6, { size: 8.5, floor: C.LABEL_FLOOR, weight: 700, lines: 1 }), label);
-      const vf = v ? fit(v, valW, 10.6, { size: 8.5, floor: C.LABEL_FLOOR, lines: 1 }) : null;
-      if (v && !vf) throw new SheetError(`${n} ${v} doesn't fit the Record Sheet: print it in the Classic style.`);
-      group("TR", {}, () => {
-        leaf("TH", { scope: "Row" }, () => draw(lf.ln[0], r.x + 4 + nameW - 4 - width(lf.ln[0], lf.s, 700), y, lf.s, 700, { x: r.x + 4, y, w: nameW - 4, h: 11 }));
-        leaf("TD", {}, () => { if (vf) draw(vf.ln[0], r.x + nameW + 4, y, vf.s, 400, { x: r.x + nameW + 4, y, w: valW, h: 11 }); });
-      });
-      hline(r.x + nameW + 4, y + 10.4, valW);
-    }));
-    // REACTION and INITIATIVE: a label and a framed value each.
-    for (const [lab, val, y] of [["REACTION", attr("Reaction"), r.y + BAND + 3], ["INITIATIVE", attr("Initiative"), r.y + BAND + 45]]) {
-      const vb = { x: rx, y: y + 11, w: rw, h: 26 };
-      leaf("P", {}, () => {
-        centred(lab, { x: rx, y, w: rw, h: 10 }, { size: 7.5, kind: "label" });
-        const f = fit(val, rw - 6, 22, { size: 11, floor: C.LABEL_FLOOR, weight: 700, lines: 1 });
-        if (!f) throw new SheetError(`${lab} ${val} doesn't fit the Record Sheet: print it in the Classic style.`);
-        draw(f.ln[0], vb.x + (vb.w - width(f.ln[0], f.s, 700)) / 2, vb.y + (vb.h - f.s * C.LINE) / 2 + 0.5, f.s, 700, vb);
-      });
-      frame(vb, "valuebox");
-    }
-  });
-  monitorBox(ctx, R("monitor"), box, frame, fit, centred);
+  attributesBox(ctx, kit, R("attributes"), (n) => model.attributes.find(([k]) => k === n)?.[1] ?? "");
+  monitorBox(ctx, kit, R("monitor"), model.monitors);
   group("Sect", {}, () => {
     const r = R("karma"), stat = (k) => model.stats.find(([n]) => n === k)?.[1] ?? "";
     box("KARMA", r);
@@ -326,17 +307,65 @@ function cardRest(ctx, flow, model, top) {
 
 /** The condition monitor as the book draws it (p.285; p.112): Stun above Physical, ten boxes each, the wound levels at
  *  boxes 1, 3, 6 and 10 with their penalties, Stun past 10 carrying into Physical, then the overflow box. */
-function monitorBox(ctx, r, box, frame, fit, centred) {
-  const { doc, model, draw, group, art, shapes, pageNo, SheetError, C } = ctx;
-  const m = model.monitors;
-  if (m.physical !== 10 || m.stun !== 10) throw new SheetError("This character's condition monitor isn't ten boxes: print it in the Classic style.");
+/** The ATTRIBUTES box: the eight rows, REACTION and INITIATIVE in framed boxes. `attr(name)` → the printed value. */
+export function attributesBox(ctx, kit, r, attr, { compact = false } = {}) {
+  const { draw, leaf, group, width, C } = ctx, { fit, must, centred, box, frame, hline } = kit;
+  group("Sect", {}, () => {
+    box("ATTRIBUTES", r);
+    const names = ["Body", "Quickness", "Strength", "Charisma", "Intelligence", "Willpower", "Essence", "Magic"];
+    // Compact (the strips, PLAN-strip-sheet 4): the label column as wide as "Intelligence", a 16 pt value line.
+    const nameW = compact ? width("Intelligence", 8.5, 700) + 8 : r.w * 0.44, valW = compact ? 16 : r.w * 0.2;
+    const rx = r.x + nameW + valW + 8, rw = r.x + r.w - 4 - rx;
+    group("Table", {}, () => names.forEach((n, i) => {
+      const y = r.y + BAND + 1 + i * 10.6, label = n === "Magic" ? "(Magic)" : n, v = attr(n);
+      const lf = must(fit(label, nameW - 4, 10.6, { size: 8.5, floor: C.LABEL_FLOOR, weight: 700, lines: 1 }), label);
+      const vf = v ? fit(v, valW, 10.6, { size: 8.5, floor: C.LABEL_FLOOR, lines: 1 }) : null;
+      if (v && !vf) ctx.fail(`${n} ${v}`);
+      group("TR", {}, () => {
+        leaf("TH", { scope: "Row" }, () => draw(lf.ln[0], r.x + 4 + nameW - 4 - width(lf.ln[0], lf.s, 700), y, lf.s, 700, { x: r.x + 4, y, w: nameW - 4, h: 11 }));
+        leaf("TD", {}, () => { if (vf) draw(vf.ln[0], r.x + nameW + 4, y, vf.s, 400, { x: r.x + nameW + 4, y, w: valW, h: 11 }); });
+      });
+      hline(r.x + nameW + 4, y + 10.4, valW);
+    }));
+    // REACTION and INITIATIVE: a label and a framed value each.
+    for (const [lab, val, y] of [["REACTION", attr("Reaction"), r.y + BAND + 3], ["INITIATIVE", attr("Initiative"), r.y + BAND + 45]]) {
+      const vb = { x: rx, y: y + 11, w: rw, h: 26 };
+      leaf("P", {}, () => {
+        centred(lab, { x: rx, y, w: rw, h: 10 }, { size: 7.5, kind: "label" });
+        const f = fit(val, rw - 6, 22, { size: 11, floor: C.LABEL_FLOOR, weight: 700, lines: 1 });
+        if (!f) ctx.fail(`${lab} ${val}`);
+        draw(f.ln[0], vb.x + (vb.w - width(f.ln[0], f.s, 700)) / 2, vb.y + (vb.h - f.s * C.LINE) / 2 + 0.5, f.s, 700, vb);
+      });
+      frame(vb, "valuebox");
+    }
+  });
+}
+
+/** The CONDITION MONITOR box: Stun and Physical, ten boxes each, the penalties between, the overflow line. `strip`: the
+ *  NPC strip's look (PLAN-strip-sheet 4) — smaller boxes, "… STUN" above the Stun track and "… WOUND" below Physical. */
+export function monitorBox(ctx, kit, r, m, { strip = false, who = "This character" } = {}) {
+  const { doc, draw, group, art, shapes, pageNo, SheetError, C } = ctx, { fit, centred, box } = kit;
+  if (m.physical !== 10 || m.stun !== 10) throw new SheetError(strip
+    ? `${who} has a ${m.physical !== 10 ? `${m.physical}-box Physical` : `${m.stun}-box Stun`} monitor; print it with its own sheet in the Classic style.`
+    : "This character's condition monitor isn't ten boxes: print it in the Classic style.");
   group("Sect", {}, () => {
     box("CONDITION MONITOR", r);
-    const B = 20, gap = 1, trackW = 10 * B + 9 * gap, bx = r.x + r.w - 4 - trackW, lx = r.x + 4, lw = bx - lx - 3;
+    const B = strip ? 16 : 20, gap = 1, trackW = 10 * B + 9 * gap, bx = r.x + r.w - 4 - trackW, lx = r.x + 4, lw = bx - lx - 3;
     const y0 = r.y + BAND + 2, levels = { 0: "LIGHT", 2: "MODERATE", 5: "SERIOUS", 9: "DEADLY" };
+    const LH = C.LABEL_FLOOR * C.LINE;   // one label line
+    // The strip's labels sit flush in exact line boxes, kept inside the frame (centred's +0.5 pt would leave them).
+    const flush = (l, mid, y, weight = 700, color = C.MUTED) => {
+      const lw = ctx.width(l, C.LABEL_FLOOR, weight), bw = Math.max(lw, 32), bx0 = Math.min(mid - bw / 2, r.x + r.w - 4 - bw);
+      draw(l, bx0 + (bw - lw) / 2, y, C.LABEL_FLOOR, weight, { x: bx0, y, w: bw, h: LH }, "label", null, color);
+    };
     const pen = { 0: ["+1 TN", "−1 Init."], 2: ["+2 TN", "−2 Init."], 5: ["+3 TN", "−3 Init."], 9: ["Unc.", ""] };
     const cx = (i) => bx + i * (B + gap) + B / 2;
-    art(() => Object.entries(levels).forEach(([i, t]) => centred(t, { x: cx(+i) - 20, y: y0, w: 40, h: 9 }, { size: C.LABEL_FLOOR, color: C.MUTED, kind: "label" })));
+    // The wound levels: once above (the Record Sheet), or "LIGHT / STUN" above and "LIGHT / WOUND" below (the strip).
+    const levelLabels = (y, word) => art(() => Object.entries(levels).forEach(([i, t]) => {
+      if (!word) return centred(t, { x: cx(+i) - 20, y, w: 40, h: 9 }, { size: C.LABEL_FLOOR, color: C.MUTED, kind: "label" });
+      flush(t, cx(+i), y); flush(word, cx(+i), y + LH);
+    }));
+    levelLabels(y0, strip ? "STUN" : null);
     const track = (name, y, hurt, alt) => {
       const fig = doc.struct("Figure", { alt });
       ctx.top().add(fig);
@@ -352,16 +381,18 @@ function monitorBox(ctx, r, box, frame, fit, centred) {
       });
       fig.end();
     };
-    const sy = y0 + 10, py = sy + B + 17;
+    const sy = y0 + (strip ? 2 * LH + 0.4 : 10), py = sy + B + 17;
     track("STUN", sy, m.filled.stun, `Stun condition monitor, 10 boxes: Light at 1 (+1 TN, −1 Initiative), Moderate at 3 (+2 TN, −2 Initiative), Serious at 6 (+3 TN, −3 Initiative), Deadly at 10 (unconscious); Stun past 10 carries into Physical. ${m.filled.stun} of 10 marked.`);
     // The penalties between the tracks (they are the same for both), and the carry-over line from Stun 10 down.
     art(() => {
-      Object.entries(pen).forEach(([i, [a, b]]) => { centred(a, { x: cx(+i) - 16, y: sy + B + 1, w: 32, h: 8 }, { size: C.LABEL_FLOOR, weight: 400, kind: "label" }); if (b) centred(b, { x: cx(+i) - 16, y: sy + B + 8.5, w: 32, h: 8 }, { size: C.LABEL_FLOOR, weight: 400, kind: "label" }); });
+      if (strip) Object.entries(pen).forEach(([i, [a, b]]) => { flush(a, cx(+i), sy + B + 0.2, 400, "#000"); if (b) flush(b, cx(+i), sy + B + 0.2 + LH, 400, "#000"); });
+      else Object.entries(pen).forEach(([i, [a, b]]) => { centred(a, { x: cx(+i) - 16, y: sy + B + 1, w: 32, h: 8 }, { size: C.LABEL_FLOOR, weight: 400, kind: "label" }); if (b) centred(b, { x: cx(+i) - 16, y: sy + B + 8.5, w: 32, h: 8 }, { size: C.LABEL_FLOOR, weight: 400, kind: "label" }); });
       doc.save().lineWidth(1).moveTo(bx + trackW + 2, sy + B / 2).lineTo(bx + trackW + 3, sy + B / 2).lineTo(bx + trackW + 3, py + B / 2).lineTo(bx + trackW + 2, py + B / 2).stroke("#000").restore();
     });
     track("PHYSICAL", py, m.filled.physical, `Physical condition monitor, 10 boxes: Light at 1 (+1 TN, −1 Initiative), Moderate at 3 (+2 TN, −2 Initiative), Serious at 6 (+3 TN, −3 Initiative), Deadly at 10 (unconscious, maybe dead); past 10, Physical Damage Overflow up to ${m.overflow} boxes (Body). ${m.filled.physical} of 10 marked.`);
+    if (strip) levelLabels(py + B + 0.5, "WOUND");
     // Overflow: the label and a box with the boxes carried (if any).
-    const oy = py + B + 3, ob = { x: r.x + r.w - 4 - 30, y: oy, w: 30, h: 12 };
+    const oy = py + B + (strip ? 2 * LH + 0.9 : 3), ob = { x: r.x + r.w - 4 - 30, y: oy, w: 30, h: 12 };
     const text = `PHYSICAL DAMAGE OVERFLOW (up to ${m.overflow})`;
     ctx.leaf("P", {}, () => {
       const f = fit(text, ob.x - lx - 4, 12, { size: 7.5, floor: C.LABEL_FLOOR, weight: 700, lines: 1 });
@@ -442,7 +473,7 @@ function vehicleBox(ctx, r, v, box, frame, fit, put, centred, hline, flow) {
 }
 
 /** The source text after the printed lines, from the exact character offset (a word broken across lines has no space). */
-function restAfter(text, lines) {
+export function restAfter(text, lines) {
   let pos = 0;
   for (const t of lines) { while (pos < text.length && !text.startsWith(t, pos)) pos++; pos += t.length; }   // skip only the breaks wrap dropped
   return text.slice(pos).replace(/^[ \n]+/, "");   // only the break wrap drops; a no-break space is text

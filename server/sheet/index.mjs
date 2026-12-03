@@ -50,6 +50,10 @@ export async function renderSheetPdf(body, opts) {
   const r = await runQueued({ body, paper: opts.paper, font: opts.font, style: opts.style, card: opts.card ?? null, fitOnly: !!opts.fitOnly, portrait: opts.portrait ?? null });
   return opts.fitOnly ? r.fit : r.pdf;
 }
+/** NPC strips for `items` ([{ kind, body }], docs/PLAN-strip-sheet.md 2): the same queue, one render at a time. */
+export async function renderStripsPdf(items, { paper, font }) {
+  return (await runQueued({ job: "strips", items, paper, font })).pdf;
+}
 /** Check and re-encode an uploaded portrait in the child (docs/PLAN-portrait.md). */
 export async function processPortraitJob(input, mime) {
   return (await runQueued({ job: "portrait", input, mime })).portrait;

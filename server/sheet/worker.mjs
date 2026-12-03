@@ -1,16 +1,26 @@
 /** Jobs in their own process (docs/PLAN-sheet.md draft 3, docs/PLAN-portrait.md): one job, one answer, then exit. */
 import { sheetModel, cardModel } from "./model.mjs";
-import { renderSheet, SheetError } from "./render.mjs";
+import { renderSheet, SheetError, MAX_PAGES } from "./render.mjs";
+import { stripModel } from "./strip.mjs";
 import { processPortrait, portraitJpeg } from "../portrait/process.mjs";
 import { PortraitError } from "../portrait/check.mjs";
 
-export const MAX_PAGES = 30, MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_BYTES = 10 * 1024 * 1024;
+export { MAX_PAGES };   // the cap itself is enforced while rendering (render.mjs)
 const reply = (m) => process.send(m, () => process.exit(0));
 
 process.once("message", async (msg) => {
   if (msg.job === "portrait") {
     try { const { webp, sha256 } = await processPortrait(Buffer.from(msg.input), msg.mime); reply({ webp, sha256, maxRSS: process.resourceUsage().maxRSS }); }
     catch (err) { reply(err instanceof PortraitError ? { error: err.message, status: err.status, code: err.code, user: true } : { error: "That image couldn't be read.", status: 422, code: "portrait-unreadable", user: true }); }
+    return;
+  }
+  if (msg.job === "strips") {   // docs/PLAN-strip-sheet.md 2
+    try {
+      const out = await renderSheet({ title: "NPC strips", strips: msg.items.map(stripModel) }, { paper: msg.paper, font: msg.font, layout: "strips" });
+      if (out.pdf.length > MAX_BYTES) throw new SheetError("These strips are too big to print — print fewer at a time.");
+      reply({ pdf: out.pdf, pages: out.pages });
+    } catch (err) { reply({ error: err instanceof SheetError ? err.message : "The strips couldn't be drawn.", user: err instanceof SheetError }); }
     return;
   }
   const { body, paper, font, style, card, fitOnly, portrait } = msg;
