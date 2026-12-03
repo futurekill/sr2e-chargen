@@ -65,8 +65,9 @@ bonding (p.46, p.137), refusals.
    Record Sheet style: print a decker (Glitch) and a mage (Hexen) on Letter AND A4, lay page 1–2 beside the book's
    p.285–286 — every box in its place, the monitor's wound levels at boxes 1, 3, 6, 10, the deck's persona slots
    filled; add 25 skills: the extra ones continue on page 3, none cut; print the table card in the style.
-9b. NPC strips: the button sits at the foot of the NPCs group (Characters when there are no NPCs). In the Library tick three book NPCs (one a contact with a Professional Rating range), one archetype and a
-   finished character; Print NPC strips on Letter AND A4; lay page 1 beside the book's p.312 — the three boxes in their
+9b. NPC strips: one bar above the groups holds Print strips and Clear, and stays at the top of the window while you
+   scroll a long list (it is absent when there are no characters or NPCs). In the Library tick three book NPCs (one a contact with a Professional Rating range), one archetype and a
+   finished character; Print strips on Letter AND A4; lay page 1 beside the book's p.312 — the three boxes in their
    places, "LIGHT/MODERATE/SERIOUS/DEADLY STUN" above the Stun boxes and "… WOUND" below Physical, the penalties
    between; the character's marked damage shows; tick 26: the button says 25 at most. Automatic: test/strip-sheet,
    the "NPC strips" route test, the tagged-PDF strips test, the a11y state "library strips ticked".

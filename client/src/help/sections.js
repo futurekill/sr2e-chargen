@@ -159,8 +159,8 @@ export const SECTIONS = [
       { id: "ratings", title: "Threat and Professional Ratings", steps: [
         "**Professional Rating** 1–4 shows when the NPC withdraws from a fight. Where the book prints a range, pick one.",
         "**Threat Rating**: type it, or take it from a Skill Success Table difficulty (SR2 p.68) or the team's Karma (1 per 100). An NPC with a Threat Rating exports with Roll Threat dice on: Foundry adds the Threat dice to every test and uses no Dice Pools for it (SR2 p.187)." ] },
-      { id: "strips", title: "Print NPC strips", steps: [
-        "In the Library, tick characters and NPCs (up to 25), then **Print NPC strips** at the foot of the **NPCs** group (in **Characters** when you have no NPCs): the core book's NPC strips (SR2 p.312), five to a page, in list order. The paper and font are the ones the Print tab last used in this browser. Ticked rows that the filter or a closed group hides still print; the line beside the button says how many. **Clear** unticks them all.",
+      { id: "strips", title: "Print strips", steps: [
+        "In the Library, tick characters and NPCs (up to 25) in any group, then press **Print strips** in the bar above the groups (it stays at the top of the window while you scroll): the core book's NPC strips (SR2 p.312), five to a page, in list order. The paper and font are the ones the Print tab last used in this browser. Ticked rows that the filter or a closed group hides still print; the line beside the button says how many. **Clear** unticks them all.",
         "Each strip has the name, the **Attributes** with Reaction and Initiative, the **Condition Monitor** (Stun and Physical, ten boxes each, blank for pencil; a character's marked damage shows) and **Weapons / Spells / Notes**: pools or Threat Rating, armor, skills, each weapon's damage, modes, ranges and ammo, spells, powers, ware, gear, Professional Rating, the book description and your notes.",
         "What doesn't fit a strip's notes box continues after the strips, under its name. Contacts, lifestyle and the money history are not on a strip: print the character's sheet for those." ] }
     ]

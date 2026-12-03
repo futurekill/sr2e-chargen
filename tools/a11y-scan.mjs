@@ -93,7 +93,7 @@ function pages(docs, login) {
     { key: "library vehicle form", url: "/", title: /^Library · /, act: (p) => pickKind(p, "vehicle"), expect: ["Model"] },
     { key: "library filtered", url: "/", title: /^Library · /, act: (p) => filterLibrary(p, "zz-no-match"), expect: ["Filter"] },
     { key: "library group closed", url: "/", title: /^Library · /, act: closeGroup },
-    { key: "library strips ticked", url: "/", title: /^Library · /, act: tickStrips, expect: ["Select Whisper NPC for NPC strips"] },
+    { key: "library strips ticked", url: "/", title: /^Library · /, act: tickStrips, expect: ["Select Whisper NPC for strips"] },
     { key: "catalog", url: "/catalog", title: /^Catalog · /, act: openFirstEntry, expect: [] },
     { key: "account", url: "/account", title: /^Account · /, saveFocus: [["Theme", "ArrowDown"], ["Use an easy-to-read font", "Space"]] },
     { key: "admin", url: "/admin", title: /^Admin · / },

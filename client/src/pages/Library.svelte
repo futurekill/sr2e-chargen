@@ -29,8 +29,8 @@
     const next = new Set(closed); if (open) next.delete(k); else next.add(k); closed = next;
     try { localStorage.setItem("library.closed", JSON.stringify([...next])); } catch { /* private mode */ }
   }
-  // The strips button lives in the NPCs group (user, 2026-12-03); with no NPCs, in Characters.
-  const stripHome = $derived(groups.some(g => g.k === "npc") ? "npc" : "character");
+  // One selection bar above the groups (user, 2026-12-03: a button inside one group read as that group's only).
+  const canStrip = $derived(groups.some(g => stripKinds.includes(g.k)));
   const stripIds = $derived(groups.flatMap(g => g.all).filter(d => picked.has(d.id)).map(d => d.id));
   // Ticked rows the filter or a closed group hides still print: say how many, so nobody prints a surprise.
   const hiddenPicks = $derived(stripIds.length - groups.filter(g => !closed.has(g.k)).flatMap(g => g.shown).filter(d => picked.has(d.id)).length);
@@ -121,6 +121,14 @@
 {#if docs?.length || archived.length || trash.length}
   <p class="filter"><label><span>Filter</span><input type="search" bind:value={filter} placeholder="Part of a name" autocomplete="off"></label></p>
 {/if}
+{#if canStrip}
+  <div class="selection row" role="group" aria-label="Print strips">
+    {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} target="_blank" rel="noopener">Print strips ({stripIds.length})</a>
+    {:else}<button type="button" disabled>Print strips ({stripIds.length})</button>{/if}
+    {#if stripIds.length}<button type="button" class="quiet" onclick={() => (picked = new Set())}>Clear</button>{/if}
+    <span class="muted small" aria-live="polite">{stripIds.length > STRIP_MAX ? `Tick ${STRIP_MAX} at most for one print.` : stripIds.length ? `${stripIds.length} ticked: the core book's NPC strips (p.312), five to a page, in list order.` : "Tick characters and NPCs below to print them as the core book's NPC strips (p.312)."}{hiddenPicks > 0 ? ` ${hiddenPicks} ticked ${hiddenPicks === 1 ? "is" : "are"} hidden by the filter or a closed group.` : ""}</span>
+  </div>
+{/if}
 {#if docs === null}
   <p class="muted prompt">Loading…</p>
 {:else if docs.length === 0}
@@ -132,18 +140,10 @@
       {#if g.shown.length}
         <ul class="list">
           {#each g.shown as d (d.id)}
-            <li>{#if stripKinds.includes(d.kind)}<label class="check"><input type="checkbox" checked={picked.has(d.id)} onchange={(e) => pick(d.id, e.currentTarget.checked)}><span class="sr-only">Select {d.name} for NPC strips</span></label>{/if}<a class="name" href={`/doc/${d.id}`}>{d.name}</a><span class="meta">rev {d.revision} · {when(d.updatedAt)}</span><button class="quiet" onclick={() => archive(d, true)} aria-label={`Archive ${d.name}`}>Archive</button></li>
+            <li>{#if stripKinds.includes(d.kind)}<label class="check"><input type="checkbox" checked={picked.has(d.id)} onchange={(e) => pick(d.id, e.currentTarget.checked)}><span class="sr-only">Select {d.name} for strips</span></label>{/if}<a class="name" href={`/doc/${d.id}`}>{d.name}</a><span class="meta">rev {d.revision} · {when(d.updatedAt)}</span><button class="quiet" onclick={() => archive(d, true)} aria-label={`Archive ${d.name}`}>Archive</button></li>
           {/each}
         </ul>
       {:else}<p class="muted">Nothing here matches “{filter.trim()}”.</p>{/if}
-      {#if g.k === stripHome}
-        <p class="row strips">
-          {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} target="_blank" rel="noopener">Print NPC strips ({stripIds.length})</a>
-          {:else}<button type="button" disabled>Print NPC strips ({stripIds.length})</button>{/if}
-          {#if stripIds.length}<button type="button" class="quiet" onclick={() => (picked = new Set())}>Clear</button>{/if}
-          <span class="muted small" aria-live="polite">{stripIds.length > STRIP_MAX ? `Tick ${STRIP_MAX} at most for one print.` : stripIds.length ? "The book's NPC strips (p.312), five to a page." : "Tick characters and NPCs to print them as the book's NPC strips."}{hiddenPicks > 0 ? ` ${hiddenPicks} ticked ${hiddenPicks === 1 ? "is" : "are"} hidden by the filter or a closed group.` : ""}</span>
-        </p>
-      {/if}
     </details>
   {/each}
 {/if}
@@ -170,7 +170,8 @@
 
 <style>
   .import { margin-top: .75rem; }
-  .strips { margin-top: .75rem; align-items: baseline; }
+  /* Sticky while ticking down a long list; the page's own background so rows never show through. */
+  .selection { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: .5rem 0; margin-top: .5rem; border-bottom: 1px solid var(--line); align-items: baseline; }
   .filter { max-width: 22rem; margin: 1rem 0 .25rem; }
   .group { margin-top: 1rem; }
   .group > summary { cursor: pointer; display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; min-height: 2.75rem; }

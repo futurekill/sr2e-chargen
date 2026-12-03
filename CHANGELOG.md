@@ -3,6 +3,13 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.5.4 — 2026-12-03
+
+### Changed
+- **Print strips has one bar above the Library's groups**, not a button at the foot of the NPCs group. Tick
+  characters and NPCs in any group; the bar shows how many are ticked, **Print strips** and **Clear**, and stays at
+  the top of the window while you scroll a long list.
+
 ## 1.5.3 — 2026-12-03
 
 ### Changed
