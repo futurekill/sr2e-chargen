@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { blobId, readVendored, gitFiles, checkPin, checkContentRoot, RECORD } from "../tools/content.mjs";
-import { sync, recoverContent } from "../tools/sync-content.mjs";
+import { sync, recoverContent, newestTag } from "../tools/sync-content.mjs";
 import { compareWithTree } from "../tools/verify-content.mjs";
 import { buildCatalog } from "../tools/build-catalog.mjs";
 import { prBody, redact } from "../tools/content-pr.mjs";
@@ -183,4 +183,10 @@ test("a system pin moved by THIS sync skips only the parity version stamp, and t
   const changes = [{ dir: "sr2e-foundryvtt", from: { tag: "v0.173.1", commit: "a".repeat(40) }, to: { tag: "v0.174.0", commit: "b".repeat(40) } }];
   assert.match(prBody({ pins, report: { changes }, outcomes: {}, runUrl: "u" }), /system pin moved.*test\/fixtures\/parity/);
   assert.doesNotMatch(prBody({ pins, report: { changes: [] }, outcomes: {}, runUrl: "u" }), /system pin moved/);
+});
+
+test("the release fallback takes the highest vX.Y.Z tag, numerically, and ignores other tags", () => {
+  const ls = ["a\trefs/tags/v0.9.0", "b\trefs/tags/v0.10.0", "c\trefs/tags/v0.178.0", "d\trefs/tags/v0.99.9", "e\trefs/tags/latest", "f\trefs/tags/v1.0.0-rc1"].join("\n");
+  assert.equal(newestTag(ls), "v0.178.0");
+  assert.equal(newestTag(""), null);
 });

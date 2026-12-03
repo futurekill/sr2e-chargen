@@ -19,9 +19,26 @@ import { gitFiles, readVendored, tagCommit, checkPin, blobId, RECORD, TAG } from
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The newest release of a public repository (GitHub's API; no token, a generic client name). */
+/** The highest `vX.Y.Z` tag of a public repository, read over Git (no API rate limit). */
+export function newestTag(lsRemote) {
+  const tags = String(lsRemote).split("\n").map(l => l.split("refs/tags/")[1]?.trim()).filter(t => TAG.test(t ?? ""));
+  const key = (t) => t.slice(1).split(".").map(Number);
+  return tags.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }).at(-1) ?? null;
+}
+
+/**
+ * The newest release of a public repository (GitHub's API; no token, a generic client name). The API refuses
+ * unauthenticated calls from shared CI runners (403, rate limit): then the highest version tag, read over Git — every
+ * release here is cut from its tag (shortcut: a tag whose release job failed is taken too; the verify step still runs).
+ */
 export async function latestRelease(repo) {
   const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { "user-agent": "sr2e-chargen-content-sync", accept: "application/vnd.github+json" } });
+  if (res.status === 403 || res.status === 429) {
+    checkPin({ dir: "x", repo, tag: "v0.0.0", commit: "0".repeat(40) });   // the repo name is checked before git sees it
+    const tag = newestTag(execFileSync("git", ["ls-remote", "--tags", "--refs", `https://github.com/${repo}.git`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
+    if (!tag) throw new Error(`${repo}: no release tag`);
+    return tag;
+  }
   if (!res.ok) throw new Error(`${repo}: no latest release (${res.status})`);
   const tag = (await res.json())?.tag_name;
   if (!TAG.test(String(tag))) throw new Error(`${repo}: its latest release has a tag this sync won't use: ${JSON.stringify(String(tag).slice(0, 40))}`);
