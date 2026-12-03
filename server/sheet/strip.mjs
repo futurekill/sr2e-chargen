@@ -13,8 +13,10 @@ const list = (label, items) => (items.length ? `${label}: ${items.join(", ")}` :
 /** HTML (a book NPC's biography) to text (r3 #2): paragraphs and breaks to new lines, tags dropped, entities decoded. */
 export function htmlText(html) {
   const ent = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
-  return String(html ?? "").replace(/<\/p\s*>|<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "")
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e) => {
+  // Tags out until none is left (one pass can leave "<b" + "r>" joined); the text goes to a PDF, never HTML.
+  let text = String(html ?? "").replace(/<\/p\s*>|<br\s*\/?>/gi, "\n"), was;
+  do { was = text; text = text.replace(/<[^>]*>/g, ""); } while (text !== was);
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e) => {
       if (/^#x/i.test(e)) return String.fromCodePoint(parseInt(e.slice(2), 16));
       if (/^#\d/.test(e) && e !== "#39") return String.fromCodePoint(Number(e.slice(1)));
       return ent[e.toLowerCase()] ?? m;

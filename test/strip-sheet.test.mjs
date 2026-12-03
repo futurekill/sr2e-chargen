@@ -1,5 +1,5 @@
 /** The NPC strip sheet (docs/PLAN-strip-sheet.md): the fit checks on every pregen and book NPC, the strip model, the
- *  notes continuation, the page cap. The route is tested in test/strip-route.test.mjs. */
+ *  notes continuation, the page cap. The route is tested in test/library.test.mjs. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -7,14 +7,16 @@ import { renderSheet, SheetError, PAPER, FONT_SETS, MAX_PAGES } from "../server/
 import { stripModel, htmlText } from "../server/sheet/strip.mjs";
 import { sheetModel } from "../server/sheet/model.mjs";
 import { newNpc } from "../shared/npc.mjs";
-import { loadCatalog } from "../server/catalog.mjs";
+import { npcSources } from "../tools/build-catalog.mjs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const dir = new URL("../content/sr2e-foundryvtt/packs-src/runners/", import.meta.url);
 const pregens = readdirSync(dir).filter(f => f.endsWith(".json")).map(f => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
 const pc = (a, notes = "") => ({ kind: "character", body: { name: a.name, notes, creation: { options: {}, items: {}, finished: {} }, actor: structuredClone(a) } });
-const catalog = loadCatalog(new URL("../catalog", import.meta.url).pathname);
-const bookNpcs = [...catalog.npcs].map(([id, r]) => ({ kind: "npc", body: newNpc(r, "", id) }));
+// catalog/ is gitignored and the database CI jobs don't build it: read the book NPCs from the pinned content.
+const root = new URL("../", import.meta.url);
+const npcs = npcSources({ pins: JSON.parse(readFileSync(new URL("content-pins.json", root), "utf8")).content, contentDir: new URL("content", root).pathname });
+const bookNpcs = Object.entries(npcs).map(([id, r]) => ({ kind: "npc", body: newNpc(r, "", id) }));
 const npcNamed = (re) => structuredClone(bookNpcs.find(n => re.test(n.body.name)));
 const render = (items, opts = {}) => renderSheet({ title: "NPC strips", strips: items.map(stripModel) }, { layout: "strips", ...opts });
 const squash = (s) => String(s).replace(/\s+/g, "");
