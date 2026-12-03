@@ -7,13 +7,14 @@ nothing lost in either direction.
 
 Built for a small private group: invite-only accounts, one Docker container on your own server.
 
-> **Status: beta, [v0.1.0-beta.1](https://github.com/futurekill/sr2e-chargen/releases/tag/v0.1.0-beta.1)** (a pre-release,
-> a signed private image on GHCR). The tool is **standalone first**: you can make a character for a physical table
-> without Foundry ([docs/ROADMAP.md](docs/ROADMAP.md)). In the beta: accounts and a library with revisions; **the
-> catalog** (1,763 entries from the core book and 11 sourcebooks, each with its page reference); **character
-> creation** through priorities, metatype, magic, attributes, skills and resources, with a rules check that cites the
-> page; **printable PDF sheets** in three styles, a one-page table card and a Markdown stat block, whose numbers
-> match Foundry's; portraits; nightly verified backups. Next: adept powers, contacts, lifestyle and finishing.
+> **Status: [v1.5.2](https://github.com/futurekill/sr2e-chargen/releases/latest)** (a signed private image on GHCR;
+> the [CHANGELOG](CHANGELOG.md) lists every release). The tool is **standalone first**: you can make a character for
+> a physical table without Foundry ([docs/ROADMAP.md](docs/ROADMAP.md)). It has: invite-only accounts and a library
+> with revisions; **the catalog** (1,787 entries from the core book and 11 sourcebooks, each with its page
+> reference); **character creation** by the core book and the sourcebooks you enable, with a rules check that cites
+> the page; **managing the character in play** (Karma, nuyen, purchases, condition); **printable PDF sheets** in six
+> styles, a one-page table card, NPC strips and a Markdown stat block, whose numbers match Foundry's; a garage with
+> Rigger 2 vehicle design; an NPC builder; Foundry import and export; portraits; nightly verified backups.
 
 ## Contents
 - [Running the image](#running-the-image): pull, settings, compose, reverse proxy, the first admin, updates
@@ -38,17 +39,17 @@ has only the `read:packages` scope:
 echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-github-user> --password-stdin
 ```
 
-Pull by tag, or better by digest (the release notes print the digest):
+Pull by tag (use the latest release's), or better by digest (the release notes print the digest):
 
 ```bash
-docker pull ghcr.io/futurekill/sr2e-chargen:v0.1.0-beta.1
+docker pull ghcr.io/futurekill/sr2e-chargen:v1.5.2
 ```
 
 Optional, recommended: check the signature before you run it (needs [cosign](https://docs.sigstore.dev/)):
 
 ```bash
 cosign verify ghcr.io/futurekill/sr2e-chargen@sha256:<digest> \
-  --certificate-identity https://github.com/futurekill/sr2e-chargen/.github/workflows/release.yml@refs/tags/v0.1.0-beta.1 \
+  --certificate-identity https://github.com/futurekill/sr2e-chargen/.github/workflows/release.yml@refs/tags/v1.5.2 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -73,7 +74,7 @@ Environment variables only. `BASE_URL` is the one you must set.
 ```yaml
 services:
   chargen:
-    image: ghcr.io/futurekill/sr2e-chargen:v0.1.0-beta.1   # or @sha256:<digest>
+    image: ghcr.io/futurekill/sr2e-chargen:v1.5.2   # or @sha256:<digest>
     restart: unless-stopped
     environment:
       BASE_URL: https://chargen.example.net
@@ -534,10 +535,9 @@ bought this way sell back (a refund, or a fence's percentage of their list value
 **readable font** option (Atkinson Hyperlegible). Both change the site at once and follow you to other devices; the
 font is also the sheets' default.
 
-### Not in this beta
+### Not built
 
-The sourcebooks and character management in play
-follow. See the repository's CHANGELOG and `docs/ROADMAP.md`.
+Social login (accounts stay invite-only on purpose). See the repository's CHANGELOG and `docs/ROADMAP.md`.
 
 ## Run it locally (development)
 
@@ -561,10 +561,10 @@ Open the setup link the bootstrap command printed (it works once), pick a handle
 sourcebook modules at the releases in `content-pins.json`). A daily workflow proposes updates as pull requests.
 `node server/cli.mjs` with no arguments lists the admin commands. `npm test` runs the suite. Needs Node 26.13+.
 
-## What it will do
+## What it does
 
 - **Build a character** the way the core book does it: priorities, race, magic, attributes, skills, resources,
-  contacts, lifestyle. Start from scratch or from an archetype. Alternate methods from the books you enable (e.g. the
+  contacts, lifestyle. Alternate methods from the books you enable (e.g. the
   Shadowrun Companion's Sum-to-10 and point-based design).
 - **Pick your books**: an ALL toggle for the sourcebooks; the core book is always on. Every item and rule shows where
   it comes from (`SSC p.59`, `R2 p.14`).
@@ -574,8 +574,9 @@ sourcebook modules at the releases in `content-pins.json`). A daily workflow pro
   CI; the PDF sheets are tagged for screen readers (docs/ACCESSIBILITY.md).
 - **NPCs** for the gamemaster: from a book contact or archetype, or blank, with p.187's experience, Threat and
   Professional Ratings, exported as Foundry NPCs.
-- **Export**: Foundry JSON (characters with their vehicles, spirits and images), printable PDF sheets in several
-  styles (Classic and Fohawk, with an ink-saver option), a Markdown stat block and a one-page table card.
+- **Export**: Foundry JSON (characters with their vehicles, spirits and images), printable PDF sheets in six styles
+  (Fohawk, Fohawk ink saver, Classic, Record Sheet, Printout, Dossier), a one-page table card, NPC strips (core p.312)
+  and a Markdown stat block.
 - **Shadowland banter** while you build: in-character commentary from street handles, never printed on sheets.
 
 ## How it fits with Foundry
@@ -625,9 +626,9 @@ The approved order is in [docs/ROADMAP.md](docs/ROADMAP.md) (standalone first, r
 | 3 | Printable sheet ([docs/PLAN-sheet.md](docs/PLAN-sheet.md)) | done: Classic, Fohawk and ink-saver styles, Markdown stat block, table card, portraits |
 | 4 | Manage a character: Karma, nuyen, purchases, damage, history | done (M4a–M4c) |
 | 5 | Sourcebooks, alternate methods, Edges and Flaws | done (M5a–M5n) |
-| 6 | Release ([docs/PLAN-release.md](docs/PLAN-release.md)) | done: backups, image scan, SBOM, signed image; first beta v0.1.0-beta.1 |
+| 6 | Release ([docs/PLAN-release.md](docs/PLAN-release.md)) | done: backups, image scan, SBOM, signed image; first beta v0.1.0-beta.1, 1.0.0 on 2026-11-27 |
 | 7 | Foundry connector (optional) ([docs/PLAN-M7.md](docs/PLAN-M7.md)) | simple form done: Foundry actor JSON both ways |
-| 8 | Later: themes and sheet styles, Vehicle Workshop, NPC builder, social login | site themes, sheet styles Printout, Dossier and Record Sheet, the Garage and Rigger 2 design (Vehicle Workshop parts 1–3, vehicles in play) and the NPC builder done; social login not started |
+| 8 | Later: themes and sheet styles, Vehicle Workshop, NPC builder, social login | site themes, sheet styles Printout, Dossier and Record Sheet, the Garage and Rigger 2 design (Vehicle Workshop parts 1–3, vehicles in play) the NPC builder and NPC strips done; social login parked (invite-only is enough) |
 
 Each milestone goes plan → review → build → code review → release.
 
