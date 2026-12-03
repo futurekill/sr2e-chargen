@@ -3,7 +3,10 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## 1.5.0 — 2026-12-02
+## 1.5.1 — 2026-12-03
+
+1.5.0 was tagged but never released (its CI failed: a test needed the built catalog; CodeQL flagged the
+tag stripping). 1.5.1 is the first release with these changes.
 
 ### Added
 - **NPC strips**: tick characters and NPCs in the Library and **Print NPC strips** — the core book's NPC strip page
