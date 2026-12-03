@@ -4134,6 +4134,59 @@ export function allocateKarmaSpend(cost, drawn = 0) {
   return { fromDrawn, fromSpent: c - fromDrawn };
 }
 
+/**
+ * The actor update for a Karma Pool spend (docs/archive/plans/PLAN-karma-writer.md 2): drawn Team Karma first; a TEMPORARY spend
+ * (reroll, Avoid an Oops, bought dice) goes to `spent`, a PERMANENT one (buying a success, p.191) to `burned`.
+ * @param {{drawn?:number, spent?:number, burned?:number}} k - The live buckets.
+ * @returns {{update: object, paid: {fromDrawn:number, fromSpent:number, fromBurned:number}}}
+ */
+export function karmaDebitUpdate(k = {}, cost, { permanent = false } = {}) {
+  const { fromDrawn, fromSpent } = allocateKarmaSpend(cost, k.drawn ?? 0);
+  const update = {};
+  if (fromDrawn) update["system.karma.drawn"] = (k.drawn ?? 0) - fromDrawn;
+  if (fromSpent) update[permanent ? "system.karma.burned" : "system.karma.spent"] = ((permanent ? k.burned : k.spent) ?? 0) + fromSpent;
+  return { update, paid: { fromDrawn, fromSpent: permanent ? 0 : fromSpent, fromBurned: permanent ? fromSpent : 0 } };
+}
+
+/** The actor update that gives back a debit that never took effect (`paid` from karmaDebitUpdate). */
+export function karmaRefundUpdate(k = {}, { fromDrawn = 0, fromSpent = 0, fromBurned = 0 } = {}) {
+  const update = {};
+  if (fromDrawn) update["system.karma.drawn"] = (k.drawn ?? 0) + fromDrawn;
+  if (fromSpent) update["system.karma.spent"] = Math.max(0, (k.spent ?? 0) - fromSpent);
+  if (fromBurned) update["system.karma.burned"] = Math.max(0, (k.burned ?? 0) - fromBurned);
+  return update;
+}
+
+/*
+ * The Team Karma Pool (p.191): "refreshes every scene or encounter, in the same way as a personal Karma Pool"; points
+ * used to buy successes are permanently lost. One world-setting object, so every change is one write
+ * (docs/archive/plans/PLAN-karma-writer.md 6): `full` = the pool's value, `used` = drawn this encounter, `burnt` = applied
+ * permanent losses by tx (so applying one twice is a no-op).
+ */
+
+/** Normalize a stored pool (null → empty). */
+export function teamPoolOf(raw) {
+  const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  const full = n(raw?.full);
+  // `used` may exceed `full` (the GM lowered the pool while loans are held): nothing is available until the refresh.
+  return { full, used: n(raw?.used), burnt: { ...(raw?.burnt ?? {}) } };
+}
+/** Points a character may draw now. */
+export const teamAvailable = (pool) => Math.max(0, pool.full - pool.used);
+/** The pool migrated from the old Number setting: points characters hold now stay counted as used (r7 #2). */
+export const teamPoolMigrate = (oldValue, drawnSum) => teamPoolOf({ full: (Number(oldValue) || 0) + drawnSum, used: drawnSum });
+/** A draw: `{pool, grant}`. */
+export function teamDraw(pool, asked) {
+  const grant = Math.min(Math.max(0, Math.floor(Number(asked) || 0)), teamAvailable(pool));
+  return { pool: { ...pool, used: pool.used + grant }, grant };
+}
+/** A drawn point that bought a success leaves the pool for good — once per tx. */
+export function teamBurn(pool, tx, n) {
+  if (pool.burnt[tx] != null) return pool;
+  const k = Math.max(0, Math.floor(Number(n) || 0));
+  return { full: Math.max(0, pool.full - k), used: Math.max(0, pool.used - k), burnt: { ...pool.burnt, [tx]: k } };
+}
+
 // ---------------------------------------------------------------------------
 // SKILL CONCENTRATIONS AND SPECIALIZATIONS (SR2E p.70, p.191)
 // ---------------------------------------------------------------------------
@@ -5039,12 +5092,50 @@ export function vr2HackingPool(intelligence, mpcp) {
 }
 
 /**
- * Task Pool (Rigger 2 p.16; Shadowtech pp.23, 49; docs/PLAN-vehicles-phase2.md 5a.0): an encephalon of Level 2 / 3 / 4
+ * Task Pool (Rigger 2 p.16; Shadowtech pp.23, 49; docs/archive/plans/PLAN-vehicles-phase2.md 5a.0): an encephalon of Level 2 / 3 / 4
  * gives 1 / 2 / 3 dice, a cerebral booster of Level 2 gives 1; the two ADD (user ruling R5-4).
  */
 export function taskPoolDice({ encephalon = 0, cerebralBooster = 0 } = {}) {
-  const e = Math.max(0, Math.min(3, (Number(encephalon) || 0) - 1));
-  return e + ((Number(cerebralBooster) || 0) >= 2 ? 1 : 0);
+  const p = taskPoolParts({ encephalon, cerebralBooster });
+  return p.encephalon + p.booster;
+}
+/** The Task Pool's two parts: the encephalon's dice can move to the Hacking Pool, the booster's can't (VR2.0 p.19). */
+export function taskPoolParts({ encephalon = 0, cerebralBooster = 0 } = {}) {
+  return { encephalon: Math.max(0, Math.min(3, (Number(encephalon) || 0) - 1)), booster: (Number(cerebralBooster) || 0) >= 2 ? 1 : 0 };
+}
+/** Encephalon Intelligence (Shadowtech p.49): Level 1/2/3/4 → +1/+1/+2/+2. */
+export const encephalonIntelligence = (level) => [0, 1, 1, 2, 2][Math.max(0, Math.min(4, Math.trunc(Number(level) || 0)))];
+/** The core book's science Knowledge skills (p.80–81), for the Math SPU's "Sciences". */
+export const SCIENCE_SKILLS = new Set(["biology", "physical sciences", "psychology", "sociology"]);
+/**
+ * Math SPU dice on a skill test (Shadowtech p.52): its rating on Mathematics; half, rounded down, on Technical,
+ * Technical (B/R) and Sciences skills. `name` is the skill's name (any case, `_` for spaces).
+ */
+export function mathSpuSkillDice(rating, { name = "", category = "" } = {}) {
+  const r = Math.max(0, Math.trunc(Number(rating) || 0));
+  const n = String(name).replace(/_/g, " ").toLowerCase().trim();
+  if (!r) return 0;
+  if (n === "mathematics") return r;
+  return TECHNICAL_SKILLS.has(n) || category === "build_repair" || SCIENCE_SKILLS.has(n) ? Math.floor(r / 2) : 0;
+}
+/**
+ * Intelligence for the VR2.0 Hacking Pool (p.18–19): the prepared value plus half the Math SPU. With the optional
+ * Multiple Improvements rule only the largest improvement counts: `improvements` are the positive cyberware/magic
+ * Intelligence bonuses already inside `value`; the SPU half is one more candidate. Floor 1, applied last.
+ */
+export function vr2PoolIntelligence({ value = 0, improvements = [], spuHalf = 0, multiple = false } = {}) {
+  if (!multiple) return value + spuHalf;
+  const pos = improvements.filter(v => v > 0);
+  return Math.max(1, value - pos.reduce((t, v) => t + v, 0) + Math.max(0, spuHalf, ...pos));
+}
+/**
+ * Moves spent dice when a pool shrinks (VR2.0 p.19: the encephalon's Task dice move between the Task and Hacking
+ * pools). `spent` was spent in `from` before it was resized; what no longer fits stays spent, in `to`. At most `cap`.
+ */
+export function carrySpent(from, to, spent, cap) {
+  const over = Math.min(Math.max(0, cap), Math.max(0, spent - (from?.max ?? 0)));
+  if (over && to) to.value = Math.max(0, to.value - over);
+  return over;
 }
 /** May Task Pool dice be used on a test of this skill (5a.0)? `key` is the skill's normalized name. */
 export function taskPoolApplies({ category = "active", key = "" } = {}) {
