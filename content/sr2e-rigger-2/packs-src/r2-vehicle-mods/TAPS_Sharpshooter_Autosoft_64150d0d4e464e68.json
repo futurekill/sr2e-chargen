@@ -1,0 +1,97 @@
+{
+  "_id": "64150d0d4e464e68",
+  "name": "TAPS Sharpshooter Autosoft",
+  "type": "vehicle_mod",
+  "img": "icons/svg/upgrade.svg",
+  "system": {
+    "modType": "electronics",
+    "rating": 1,
+    "cost": 250000,
+    "designPoints": 0,
+    "dpPerLevel": 0,
+    "dpTable": [
+      2500,
+      5000
+    ],
+    "cfConsumed": 0,
+    "cfPerLevel": 0,
+    "cfTable": [],
+    "loadReduction": 0,
+    "loadPerLevel": 0,
+    "loadTable": [],
+    "dpFormula": "",
+    "cfFormula": "",
+    "loadFormula": "",
+    "designable": true,
+    "designNuyen": false,
+    "mountPoints": 0,
+    "modKey": "autosoft-taps",
+    "maxRating": "2",
+    "restrictions": [
+      "droneOnly"
+    ],
+    "effects": {},
+    "stack": "",
+    "custom": {
+      "customizable": true,
+      "formulas": {
+        "baseTime": "72",
+        "tn": "6",
+        "set": "1"
+      },
+      "market": [
+        {
+          "cost": 250000,
+          "availability": "8/14 days",
+          "streetIndex": 3,
+          "cf": 1,
+          "load": 0
+        },
+        {
+          "cost": 500000,
+          "availability": "8/14 days",
+          "streetIndex": 3,
+          "cf": 1,
+          "load": 0
+        }
+      ],
+      "max": {},
+      "procedure": "test",
+      "fixedHours": 0,
+      "skills": [
+        "computerBR"
+      ],
+      "combine": "lowest",
+      "equipment": "Microtronics kit, vehicle shop",
+      "pageCust": "p.99",
+      "state": "",
+      "choice": {}
+    },
+    "components": {},
+    "installed": false,
+    "notes": "A target-acquisition expert system for drones: adds its Rating to the drone's Pilot Rating for every Gunnery Test the drone makes on its own; no help while a rigger directly controls the drone. Ratings 1–5; Ratings 1–2 design Rating × 2,500 points, parts Rating × 250,000¥, Avail 8/14 days, Street Index 3; Ratings 3–5 at the gamemaster's discretion (the GM adds them by hand). Design CF 0; customization CF 1; Base Time 72 hrs; Computer B/R, TN 6; microtronics kit and vehicle shop. Rigger 2 p.99–100. (Design specifications p.99.)",
+    "citation": {
+      "book": "r2",
+      "page": "99–100"
+    }
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "_stats": {
+    "coreVersion": "13.351",
+    "systemId": "sr2e",
+    "systemVersion": "0.0.1",
+    "createdTime": 1781600000000,
+    "modifiedTime": 1781600000000,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "ownership": {
+    "default": 0
+  },
+  "_key": "!items!64150d0d4e464e68"
+}

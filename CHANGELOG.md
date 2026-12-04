@@ -3,6 +3,16 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.6.1 — 2026-12-04
+
+### Added
+- **Drone autosofts in the Vehicle Workshop:** TAPS Sharpshooter (Ratings 1–2) and IPA ClearSight (Ratings 1–3) can be
+  designed into a drone, also a rotor or vectored-thrust drone, at Rating × 2,500 points (Rigger 2 p.99–100; sr2e
+  0.181.0, Rigger 2 0.14.0). Other chassis refuse them; higher ratings are the gamemaster's (R20).
+
+### Changed
+- Content pins: sr2e v0.181.0, Rigger 2 v0.14.0.
+
 ## 1.6.0 — 2026-12-03
 
 ### Added

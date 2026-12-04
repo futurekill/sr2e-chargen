@@ -7,7 +7,7 @@ nothing lost in either direction.
 
 Built for a small private group: invite-only accounts, one Docker container on your own server.
 
-> **Status: [v1.6.0](https://github.com/futurekill/sr2e-chargen/releases/latest)** (a signed private image on GHCR;
+> **Status: [v1.6.1](https://github.com/futurekill/sr2e-chargen/releases/latest)** (a signed private image on GHCR;
 > the [CHANGELOG](CHANGELOG.md) lists every release). The tool is **standalone first**: you can make a character for
 > a physical table without Foundry ([docs/ROADMAP.md](docs/ROADMAP.md)). It has: invite-only accounts and a library
 > with revisions; **the catalog** (1,787 entries from the core book and 11 sourcebooks, each with its page
@@ -42,14 +42,14 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-github-user> --password-stdin
 Pull by tag (use the latest release's), or better by digest (the release notes print the digest):
 
 ```bash
-docker pull ghcr.io/futurekill/sr2e-chargen:v1.6.0
+docker pull ghcr.io/futurekill/sr2e-chargen:v1.6.1
 ```
 
 Optional, recommended: check the signature before you run it (needs [cosign](https://docs.sigstore.dev/)):
 
 ```bash
 cosign verify ghcr.io/futurekill/sr2e-chargen@sha256:<digest> \
-  --certificate-identity https://github.com/futurekill/sr2e-chargen/.github/workflows/release.yml@refs/tags/v1.6.0 \
+  --certificate-identity https://github.com/futurekill/sr2e-chargen/.github/workflows/release.yml@refs/tags/v1.6.1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -74,7 +74,7 @@ Environment variables only. `BASE_URL` is the one you must set.
 ```yaml
 services:
   chargen:
-    image: ghcr.io/futurekill/sr2e-chargen:v1.6.0   # or @sha256:<digest>
+    image: ghcr.io/futurekill/sr2e-chargen:v1.6.1   # or @sha256:<digest>
     restart: unless-stopped
     environment:
       BASE_URL: https://chargen.example.net

@@ -2,7 +2,7 @@
   "id": "sr2e-rigger-2",
   "title": "Shadowrun 2E: Rigger 2",
   "description": "Vehicles, drones, vehicle modifications, vehicle weapons, rigger cyberware, and sensors from Rigger 2 (FASA 7906) as compendia for the Shadowrun 2nd Edition system.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "esmodules": [
     "scripts/register-design-data.mjs"
   ],
@@ -16,7 +16,7 @@
         "id": "sr2e",
         "type": "system",
         "compatibility": {
-          "minimum": "0.156.0"
+          "minimum": "0.181.0"
         }
       }
     ]

@@ -159,3 +159,19 @@ test("an aircraft rack over 300 kg is refused even when another identical rack i
   assert.equal(designResult(b, tables).problems.filter(p => p.code === "missileMountKg").length, 1);
   assert.throws(() => op(b, { op: "mountDesignWeapon", catalogId: JAB, mountId: c }), /carries 400 kg/);
 });
+
+test("autosofts (R2 p.99–100): drones only, Rating × 2,500 points, nothing above the priced ratings", () => {
+  const TAPS = M("64150d0d4e464e68"), CS = M("186a84bad6b98d60");
+  assert.equal(lookup(TAPS)?.system?.modKey, "autosoft-taps");
+  let car = op(newDesignedVehicle(tables, "Car"), { op: "setDesign", design: sedan() });
+  assert.throws(() => op(car, { op: "addDesignMod", catalogId: TAPS, rating: 1 }), /drones only/);
+  // A rotor drone (vehicle type "rotor"): the chassis' drone trait counts.
+  let d = op(newDesignedVehicle(tables, "Spotter"), { op: "setDesign", design: { ...blankDesign(), chassisKey: "rotaryUavS", powerPlantKey: "electric-body-0-drone" } });
+  const dp0 = designResult(d, tables).dp;
+  d = op(d, { op: "addDesignMod", catalogId: TAPS, rating: 2 });
+  assert.equal(designResult(d, tables).dp, dp0 + 5000, "Rating 2 × 2,500 points");
+  assert.throws(() => op(d, { op: "addDesignMod", catalogId: TAPS, rating: 3 }), /over the maximum 2/);
+  assert.throws(() => op(d, { op: "addDesignMod", catalogId: CS, rating: 4 }), /over the maximum 3/);
+  d = op(d, { op: "addDesignMod", catalogId: CS, rating: 3 });
+  assert.equal(designResult(d, tables).dp, dp0 + 5000 + 7500);
+});

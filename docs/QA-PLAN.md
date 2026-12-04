@@ -309,3 +309,7 @@ Vehicles: pick Ford Americar (street 20,000¥), agree 18,000¥, Buy: 32,000¥ le
 step. Buy a garage vehicle; the garage list no longer offers it; its page names the character. Sell it (refund = paid;
 with the GM's fence mode, 30% of its whole list value). Download "For Foundry": the file name has the character's id
 and the key.
+
+## Drone autosofts (1.6.1; sr2e 0.181.0, Rigger 2 0.14.0) — test/workshop-mounts.test.mjs
+- [ ] Vehicle Workshop, a drone chassis (try Rotary UAV): the mod list offers TAPS Sharpshooter (1–2) and IPA ClearSight
+      (1–3); a sedan refuses them ("drones only"); the Design Points go up by 2,500 per Rating.
