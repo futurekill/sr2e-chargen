@@ -17,10 +17,12 @@ const M = (id) => `sr2e-rigger-2.r2-vehicle-mods.${id}`, W = (id) => `sr2e.weapo
 const FIXED_FIRM = M("9899f9283b954643"), MINI = M("e9082bd14a794425"), PINTLE = M("07ce1f02240a4aca");
 const AK97 = W("9a954abc8f8a3315"), PREDATOR = W("238ee9d5c429d332"), HMG = W("ee9947f739c2cac6"), VALIANT = W("8ee88fc80bdff8f4");
 const sedan = () => ({ ...blankDesign(), chassisKey: "sedan", powerPlantKey: "gasoline-cars-sedan" });
+const secure = (d) => ({ ...d, markUp: { ...d.markUp, multipliers: { ...(d.markUp?.multipliers ?? {}), security: 2 } } });
 const mountIdOf = (b, key) => b.actor.items.find(i => i.flags?.sr2e?.catalogId === key)._id;
 
 function designWithMounts() {
-  let b = op(newDesignedVehicle(tables, "Gunboat"), { op: "setDesign", design: { ...sedan(), cargo: 2 } });   // a turret needs the room (6 CF)
+  // A turret needs the room (6 CF); a design with mounts takes the security/military multiplier (p.131).
+  let b = op(newDesignedVehicle(tables, "Gunboat"), { op: "setDesign", design: { ...secure(sedan()), cargo: 2 } });
   b = op(b, { op: "addDesignMod", catalogId: FIXED_FIRM, rating: 1 });
   b = op(b, { op: "addDesignMod", catalogId: MINI, rating: 1 });
   return b;
@@ -71,7 +73,7 @@ test("an occupied mount and a linked kit can't be removed; unmounting takes the 
 });
 
 test("a pintle needs no kit (p.133); the export keeps mount links; books include each weapon's", () => {
-  let b = op(newDesignedVehicle(tables, "Pickup"), { op: "setDesign", design: sedan() });
+  let b = op(newDesignedVehicle(tables, "Pickup"), { op: "setDesign", design: secure(sedan()) });
   b = op(b, { op: "addDesignMod", catalogId: PINTLE, rating: 1 });
   b = op(b, { op: "mountDesignWeapon", catalogId: AK97, mountId: mountIdOf(b, PINTLE) });
   assert.equal(b.actor.items.filter(i => i.flags?.sr2e?.kitFor).length, 0);
@@ -86,4 +88,74 @@ test("a pintle needs no kit (p.133); the export keeps mount links; books include
 test("a conversion kit can't be added on its own (code review r1 #1)", () => {
   const b = designWithMounts();
   assert.throws(() => op(b, { op: "addDesignMod", catalogId: M("678b4d77eb54b3d7"), rating: 1 }), /added with the weapon/);
+});
+
+// Part 3b (docs/PLAN-workshop-mounts-2.md): other books' weapons; missile/rocket mounts (R2 p.133); the p.131 multiplier.
+const EXT = M("b043a33076ce8cc6"), INT = M("6b94ad02ae9ae211"), AVM = W("64d1f53fa35c8d71");
+const SSC_G12 = "sr2e-street-samurai-catalog.ssc-weapons.97d54bd62ae243a2", LAW = "sr2e-fields-of-fire.ff-weapons.8f96c3dd1fa269e7";
+
+test("a design with mounts and no security/military multiplier is unfinished (p.131)", () => {
+  let b = op(newDesignedVehicle(tables, "Civvy"), { op: "setDesign", design: sedan() });
+  b = op(b, { op: "addDesignMod", catalogId: FIXED_FIRM, rating: 1 });
+  const r = designResult(b, tables);
+  assert.ok(r.problems.some(p => p.code === "mountGrade"), JSON.stringify(r.problems));
+  assert.equal(vehiclePrice(b, tables).unfinished, true);
+  b = op(b, { op: "setDesign", design: secure(b.design.choices) });
+  assert.ok(!designResult(b, tables).problems.some(p => p.code === "mountGrade"));
+});
+
+test("an SSC rifle goes on a fixed mount with its kit; a disposable LAW is refused; the book is listed", () => {
+  let b = designWithMounts();
+  b = op(b, { op: "mountDesignWeapon", catalogId: SSC_G12, mountId: mountIdOf(b, FIXED_FIRM) });
+  const w = b.actor.items.find(i => i.type === "weapon");
+  assert.equal(b.actor.items.find(i => i.flags?.sr2e?.kitFor === w._id).flags.sr2e.catalogId, M("678b4d77eb54b3d7"));
+  assert.equal(designResult(b, tables).valid, true, JSON.stringify(designResult(b, tables).problems));
+  assert.ok(vehicleBooks(b).includes("ssc"));
+  assert.throws(() => op(b, { op: "mountDesignWeapon", catalogId: LAW, mountId: mountIdOf(b, MINI) }), /can't be put on a Rigger 2 mount/);
+});
+
+test("missile mounts: missiles only; Body missiles on a ground vehicle's external mounts; Signature; price at list", () => {
+  let b = op(newDesignedVehicle(tables, "Rack"), { op: "setDesign", design: secure(sedan()) });
+  b = op(b, { op: "addDesignMod", catalogId: EXT, rating: 1 });
+  const ext = mountIdOf(b, EXT), body = designResult(b, tables).stats.body;
+  assert.throws(() => op(b, { op: "mountDesignWeapon", catalogId: AK97, mountId: ext }), /missiles and rockets, not guns/);
+  for (let i = 0; i < body; i++) b = op(b, { op: "mountDesignWeapon", catalogId: AVM, mountId: ext });
+  assert.throws(() => op(b, { op: "mountDesignWeapon", catalogId: AVM, mountId: ext }), new RegExp(`a Body ${body} vehicle carries ${body}`));
+  const r = designResult(b, tables);
+  assert.equal(r.valid, true, JSON.stringify(r.problems));
+  assert.equal(r.mountSignature, -1);
+  assert.equal(b.actor.items.filter(i => i.type === "vehicle_mod" && i.flags?.sr2e?.kitFor).length, 0, "no kit for a missile");
+  assert.equal(vehiclePrice(b, tables).weapons, body * Number(lookup(AVM).system.cost));
+  const actor = vehicleActor(b);
+  assert.equal(actor.items.filter(i => i.flags?.sr2e?.mountId === ext).length, body);
+});
+
+test("internal missile mount: 2 CF of actuators plus 3 CF per 2 missiles; a civilian external rack needs roll bars", () => {
+  let b = op(newDesignedVehicle(tables, "Bay"), { op: "setDesign", design: { ...secure(sedan()), cargo: 6 } });
+  b = op(b, { op: "addDesignMod", catalogId: INT, rating: 1 });
+  const cf0 = designResult(b, tables).budgets.cfUsed;
+  b = op(b, { op: "mountDesignWeapon", catalogId: AVM, mountId: mountIdOf(b, INT) });
+  assert.equal(designResult(b, tables).budgets.cfUsed, cf0 + 3);
+  b = op(b, { op: "mountDesignWeapon", catalogId: AVM, mountId: mountIdOf(b, INT) });
+  assert.equal(designResult(b, tables).budgets.cfUsed, cf0 + 3, "the second missile shares the pair's 3 CF");
+  let c = op(newDesignedVehicle(tables, "Civvy rack"), { op: "setDesign", design: sedan() });
+  c = op(c, { op: "addDesignMod", catalogId: EXT, rating: 1 });
+  assert.ok(designResult(c, tables).problems.some(p => p.code === "missileRollBars"));
+});
+
+test("an aircraft rack over 300 kg is refused even when another identical rack is already over (code review r1)", () => {
+  const JAB = "sr2e-rigger-2.r2-vehicle-weapons.5872980ce5d219f6";   // 200 kg
+  let b = op(newDesignedVehicle(tables, "Racks"), { op: "setDesign", design: { ...secure(sedan()), load: 100 } });
+  b = op(b, { op: "addDesignMod", catalogId: EXT, rating: 1 });
+  b = op(b, { op: "addDesignMod", catalogId: EXT, rating: 1 });
+  const [a, c] = b.actor.items.filter(i => i.flags?.sr2e?.catalogId === EXT).map(i => i._id);
+  b = op(b, { op: "mountDesignWeapon", catalogId: JAB, mountId: a });
+  b = op(b, { op: "mountDesignWeapon", catalogId: JAB, mountId: c });
+  const air = Object.keys(tables.chassis).find(k => tables.chassis[k].category === "fixedWing");
+  const pp = Object.keys(tables.powerPlants).find(k => (tables.powerPlants[k].chassis ?? []).includes(air));
+  const flip = (x) => op(x, { op: "setDesign", design: { ...x.design.choices, chassisKey: air, powerPlantKey: pp } });
+  b = flip(b);
+  b.actor.items.push({ ...structuredClone(b.actor.items.find(i => i.flags?.sr2e?.mountId === a)), _id: "gv00000000000090" });   // A: 400 kg
+  assert.equal(designResult(b, tables).problems.filter(p => p.code === "missileMountKg").length, 1);
+  assert.throws(() => op(b, { op: "mountDesignWeapon", catalogId: JAB, mountId: c }), /carries 400 kg/);
 });

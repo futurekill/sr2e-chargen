@@ -138,7 +138,9 @@ export const SECTIONS = [
         "Press **Save design** to keep the changes." ] },
       { id: "mods", title: "Modifications and weapons", steps: [
         "Add **modifications** (p.118–146) with their ratings; they save as you add them.",
-        "Install a weapon mount (fixed, pintle, ring or turret), then put weapons on it. A pistol or rifle on a fixed mount or in a turret adds its Firearm Conversion Kit for you (p.131–135)." ],
+        "Install a weapon mount (fixed, pintle, ring or turret), then put weapons on it — from the core book, Rigger 2, the Street Samurai Catalog, Fields of Fire, Corporate Security, Cyberpirates or the Neo-Anarchists' Guide. A pistol or rifle on a fixed mount or in a turret adds its Firearm Conversion Kit for you (p.131–135).",
+        "A missile/rocket mount carries missiles and rockets, one per item. A ground vehicle carries up to its Body in missiles on external mounts; internal mounts take 3 CF per 2 missiles (p.133).",
+        "A design with any weapon mount takes the security- or military-grade Mark-Up multiplier (p.131)." ],
         notes: ["A character can buy a design only when it is finished, with Rigger 2 (and each modification's book) turned on."] }
     ]
   },

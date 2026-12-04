@@ -45,7 +45,8 @@
   let weaponsCatalog = $state([]), pickFor = $state({});
   (async () => {
     const out = [];
-    for (const book of ["sr2", "r2"]) for (let offset = 0; offset < 1000; offset += 100) {
+    // Every book the mount tables name (PLAN-workshop-mounts-2): core, Rigger 2, SSC, FF, CSH, Cyberpirates, NAGRL.
+    for (const book of ["sr2", "r2", "ssc", "ff", "csh", "cp", "naw"]) for (let offset = 0; offset < 1000; offset += 100) {
       const page = (await get(`/api/catalog/entries?type=weapon&book=${book}&limit=100&offset=${offset}`)).entries;
       out.push(...page); if (page.length < 100) break;
     }
@@ -101,7 +102,7 @@
   <div class="summary" aria-live="polite">
     <p><strong>{ch?.name ?? "No chassis"}</strong>{#if pp} · {pp.label ?? pp.name}{/if}</p>
     {#if r?.stats && ch && pp}
-      <p class="small">Handling {fmtH(s.handling)} · Speed {s.stallSpeed != null ? `${s.stallSpeed}/` : ""}{cell(s.speed)} · Accel {cell(s.acceleration)} · Body {cell(s.body)} · Armor {cell(s.armor)} · Sig {cell(s.signature)} · Autonav {cell(s.autonav)} · Pilot {cell(s.pilot)} · Sensor {cell(s.sensor)}</p>
+      <p class="small">Handling {fmtH(s.handling)} · Speed {s.stallSpeed != null ? `${s.stallSpeed}/` : ""}{cell(s.speed)} · Accel {cell(s.acceleration)} · Body {cell(s.body)} · Armor {cell(s.armor)} · Sig {cell(s.signature)}{#if r.mountSignature && typeof s.signature === "number"} ({s.signature + r.mountSignature} with missile mounts){/if} · Autonav {cell(s.autonav)} · Pilot {cell(s.pilot)} · Sensor {cell(s.sensor)}</p>
       {#if r.budgets}<p class="small">Cargo {r.budgets.cfUsed} of {r.budgets.cargo} CF used · Load {r.budgets.loadUsed} of {r.budgets.load} kg used</p>{/if}
     {/if}
     {#if r?.dpLines?.length}<details><summary>Design Points, line by line</summary><!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -175,7 +176,7 @@
       <h4>Weapons on the mounts <span class="muted small">(p.131–135; weapons bought separately at list price)</span></h4>
       {#each mounts as mt (mt.item._id)}
         <div class="mount">
-          <p><strong>{mt.item.name}</strong> <span class="muted small">{mt.spec.kind === "turret" ? `Weapon Value ${mt.weapons.reduce((t, w) => t + (weaponClassOf(w)?.wv ?? 0), 0)} of ${mt.spec.wv}${mt.spec.house ? " (house ruling)" : ""}` : mt.spec.point}{mt.spec.kit ? " · personal firearms need a conversion kit" : " · no conversion kit needed"}</span></p>
+          <p><strong>{mt.item.name}</strong> <span class="muted small">{mt.spec.kind === "missile" ? `missiles and rockets only · ${mt.spec.external ? "external (p.133)" : "internal (p.133)"}` : mt.spec.kind === "turret" ? `Weapon Value ${mt.weapons.reduce((t, w) => t + (weaponClassOf(w)?.wv ?? 0), 0)} of ${mt.spec.wv}${mt.spec.house ? " (house ruling)" : ""}` : mt.spec.point}{mt.spec.kit ? " · personal firearms need a conversion kit" : " · no conversion kit needed"}</span></p>
           {#if mt.weapons.length}<ul class="list">
             {#each mt.weapons as w (w._id)}<li><span class="name">{w.name}</span><span class="meta">{Number(w.system?.cost || 0).toLocaleString("en-US")}¥{kitOf(w) ? ` · ${kitOf(w).name}` : ""}</span>
               <button type="button" class="quiet" disabled={busy} onclick={() => send([{ op: "unmountWeapon", itemId: w._id }])}>Unmount</button></li>{/each}
@@ -216,6 +217,7 @@
         {#if range(c)}<label><span>{LABEL[k] ?? k} (+0, or {c[0]}–{c[1]})</span><input type="number" min="0" max={c[1]} step="0.05" value={work.markUp.features[k] ?? 0} oninput={(e) => { work.markUp.features[k] = num(e.currentTarget.value); }}></label>
         {:else}<label class="check"><input type="checkbox" checked={!!work.markUp.features[k]} onchange={(e) => { work.markUp.features[k] = e.currentTarget.checked; }}> <span>{LABEL[k] ?? k} (+{c})</span></label>{/if}
       {/each}
+      {#if mounts.length}<p class="small">This design has weapon mounts: it takes the security- or military-grade multiplier (Rigger 2 p.131).</p>{/if}
       {#each Object.entries(markUpTable.multipliers ?? {}) as [k, c] (k)}
         {#if range(c)}<label><span>{LABEL[k] ?? k} (none, or ×{c[0]}–{c[1]})</span><input type="number" min="0" max={c[1]} step="0.05" value={work.markUp.multipliers[k] ?? 0} oninput={(e) => { work.markUp.multipliers[k] = num(e.currentTarget.value); }}></label>
         {:else}<label class="check"><input type="checkbox" checked={!!work.markUp.multipliers[k]} onchange={(e) => { work.markUp.multipliers[k] = e.currentTarget.checked; }}> <span>{LABEL[k] ?? k} (×{c}){k === "drone" && ch.drone ? " — this chassis is a drone" : ""}</span></label>{/if}

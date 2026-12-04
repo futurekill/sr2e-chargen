@@ -175,7 +175,7 @@ bonding (p.46, p.137), refusals.
 - Bone lacing with an Unarmed Strike: the sheet's attack shows (Str+N).
 - A VCR with move-by-wire or muscle replacement: the sheet shows "Control Pool X (Rigger 2 rules: Y)".
 - Invoked Memory Stimulator and Automatic-Medication are refused ("comes with a cybermantic operation").
-- `test/fixtures/parity/ware-v0.178.0.json` is Foundry's prepared values; regenerate it when the pin moves.
+- `test/fixtures/parity/ware-v0.180.0.json` is Foundry's prepared values; regenerate it when the pin moves.
 
 ## Cyberlimbs (M5j)
 - With Cybertechnology on, buy two Cyberarms: each asks for its side (an error until chosen). Buy a Strength
@@ -183,14 +183,14 @@ bonding (p.46, p.137), refusals.
 - Add a Body Enhancement to the same arm: its price shows the 10 % surcharge (a second enhancement type on one limb).
 - A Cyber Forearm on the same side as a Cyberarm: an overlap error. Remove the arm: the option's "its limb is gone".
 - A troll with a core Cyberarm (Full) and Increased Strength 2: Essence 0.8 for the option (p.51).
-- `test/fixtures/parity/limbs-v0.178.0.json` is Foundry's prepared values; regenerate it when the pin moves.
+- `test/fixtures/parity/limbs-v0.180.0.json` is Foundry's prepared values; regenerate it when the pin moves.
 
 ## Bioware with its own rules (M5k)
 - With Shadowtech on, buy a Synaptic Accelerator 2: Initiative +2D6. Add Wired Reflexes: an error (Shadowtech p.28).
 - Synaptic Accelerator 1 with Move-by-Wire 1: priced ×3; Level 2 with move-by-wire: an error (Cybertechnology p.57).
 - Muscle Augmentation beside two full cyberarms: Body Cost and price × .6.
 - Orthoskin 2 with an Armor Vest: armor adds. Enhanced Articulation beside three cyber limb positions: no Reaction bonus.
-- `test/fixtures/parity/bioware-v0.178.0.json` is Foundry's prepared values; regenerate it when the pin moves.
+- `test/fixtures/parity/bioware-v0.180.0.json` is Foundry's prepared values; regenerate it when the pin moves.
 
 ## Implant weapons (M5l)
 - With Cybertechnology on, buy an Oral Gun: its weapon appears beside it (no remove button) and the sheet lists its
@@ -216,7 +216,7 @@ bonding (p.46, p.137), refusals.
   Foundry: Impact 2, Magic 6 (not 0), no power-point problem.
 - Enhanced Perception (Tier 1) level 3 + (Tier 2) level 3: 2.25 power points (human). Two Attribute Boosts on Body: an
   error; change one to Strength: it clears. Enhanced Centering: refused (an initiate's power).
-- `test/fixtures/parity/powers-v0.178.0.json` is Foundry's prepared values; regenerate it when the pin moves.
+- `test/fixtures/parity/powers-v0.180.0.json` is Foundry's prepared values; regenerate it when the pin moves.
 
 ## The Workshop (docs/PLAN-workshop.md)
 Automatic: `test/workshop.test.mjs` (designs through the reducer and the server, the trust boundary, mods, books, price,
@@ -237,6 +237,11 @@ an AK-97 on the fixed mount: the kit appears in the Design Point lines (+2) and 
 turret's picker greys out pistols ("no value"); the Ingram Valiant fits (1.5 of 2), then an AK-97 doesn't (2.5). Remove
 the fixed mount: refused; unmount the rifle: the kit goes too. Download it; Foundry's Workshop shows the same Design
 Points and no mount problem.
+Part 3b (docs/PLAN-workshop-mounts-2.md, 1.6.0): a sedan design with no multiplier + a Fixed Mount shows "takes the
+security- or military-grade Mark-Up multiplier"; set Security 2 → gone. Mount an SSC H&K G12A3: its kit appears and the
+Books line lists the Street Samurai Catalog. Add an External Missile/Rocket Mount and Anti-Vehicle Missiles up to the
+Body: one more is refused; the summary shows "Sig N (N−1 with missile mounts)". Download it; Foundry's Workshop and the
+vehicle sheet show the same.
 
 ## Admin page: what each user has made
 Automatic: `test/admin-counts.test.mjs` (every database). Manual: as an admin, open Admin → Users: each user shows

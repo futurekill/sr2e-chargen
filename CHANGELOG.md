@@ -3,6 +3,20 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.6.0 — 2026-12-03
+
+### Added
+- **Other books' weapons on a design's mounts:** the Vehicle Workshop's weapon picker now lists the firearms and heavy
+  weapons of the Street Samurai Catalog, Fields of Fire, Corporate Security Handbook, Cyberpirates and Neo-Anarchists'
+  Guide, with their conversion kits (Rigger 2 p.131–135; sr2e 0.180.0).
+- **Missile/rocket mounts:** a design can install External and Internal Missile/Rocket Mounts and load missiles and
+  rockets on them (one item each, list price). A ground vehicle carries up to its Body on external mounts; internal
+  mounts take 3 CF per 2 missiles; the summary shows the Signature with the mounts (p.133).
+
+### Changed
+- **A design with weapon mounts takes the security- or military-grade Mark-Up multiplier** (Rigger 2 p.131). A saved
+  design with mounts and neither multiplier is now unfinished until one is set, and its price rises.
+
 ## 1.5.4 — 2026-12-03
 
 ### Changed

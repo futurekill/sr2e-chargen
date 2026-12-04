@@ -8,8 +8,8 @@
  */
 import { Refusal } from "./creation.mjs";
 import { mountKindFor, mountPointsOf, mountedWeaponCost, LAUNCHER_MUNITIONS, designVehicle, blankDesign, workshopUpdate, chassisArt,
-  engineMods, choiceFor, modBuildContext, designModProblems, checkChoices,
-  mountProblems, mountedWeaponLoad, removalProblem, mountOf, weaponClassOf, fitProblem, kitFor, CONVERSION_KITS } from "./rules.mjs";
+  engineMods, choiceFor, modBuildContext, designModProblems, checkChoices, vehicleTypeFor,
+  mountProblems, mountUse, removalProblem, mountOf, weaponClassOf, fitProblem, kitFor, CONVERSION_KITS } from "./rules.mjs";
 
 /** Version 2 (docs/PLAN-workshop.md 2): `design` = null (a catalog vehicle) or `{ choices }` (designed from scratch). */
 export const VEHICLE_SCHEMA = "sr2e-chargen-vehicle", VEHICLE_SCHEMA_VERSION = 2;
@@ -77,10 +77,14 @@ export function newDesignedVehicle(tables, name) {
 
 /** The engine's result for a designed vehicle, exactly as the Foundry Workshop computes it. */
 export function designResult(body, tables) {
-  // ONE design result (PLAN-workshop-mounts 1.4): the engine (with the fixed mounts' weapon weight) + the mount check.
-  const items = body.actor.items;
-  const r = designVehicle(body.design.choices, tables, { mods: engineMods(designModsOf(body).map(modView)), weaponLoad: mountedWeaponLoad(items) });
-  const mp = mountProblems(items);
+  // ONE design result (PLAN-workshop-mounts 1.4): the engine (with the mounted weapons' weight and the internal missiles'
+  // CF) + the mount check in the design's context (PLAN-workshop-mounts-2: p.133 capacity, roll bars).
+  const items = body.actor.items, c = body.design.choices;
+  const vehicleType = vehicleTypeFor(tables.chassis?.[c.chassisKey] ?? null).vehicleType, use = mountUse(items, { vehicleType });
+  const r = designVehicle(c, tables, { mods: engineMods(designModsOf(body).map(modView)), weaponLoad: use.load, weaponCf: use.cf });
+  r.mountSignature = use.signature;   // shown beside Signature; the vehicle applies it as an effect (vehicleEffective)
+  const mult = c.markUp?.multipliers ?? {};
+  const mp = mountProblems(items, { vehicleType, body: r.stats?.body ?? 0, civilian: !mult.security && !mult.military });
   if (mp.length) { r.problems.push(...mp); r.valid = false; }
   return r;
 }
@@ -206,17 +210,26 @@ export function applyVehicleOp(body, op, lookup = () => null, { tables = null } 
       const e = lookup(op.catalogId);
       if (!e || e.type !== "weapon") throw new Refusal("That isn't a weapon in the catalog.");
       const cls = weaponClassOf({ flags: { sr2e: { catalogId: e.id } } });
-      if (!cls) throw new Refusal(`${e.name} can't be put on a Rigger 2 mount here yet (core-book and Rigger 2 vehicle weapons only).`, 131);
+      if (!cls) throw new Refusal(`${e.name} can't be put on a Rigger 2 mount.`, 131);
       const others = b.actor.items.filter(x => x.type === "weapon" && x.flags?.sr2e?.mountId === mountItem._id).map(x => weaponClassOf(x));
       const why = fitProblem(spec, cls, others);
       if (why) throw new Refusal(`${e.name} can't go on ${mountItem.name}: ${why}.`, spec.kind === "turret" ? 135 : 131);
       if (!(listPrice(e) > 0)) throw new Refusal(`${e.name} has no list price, so it can't be priced.`);
-      if (spec.kind === "fixed" && !(typeof e.system?.weight === "number" && Number.isFinite(e.system.weight) && e.system.weight >= 0))
+      if (["fixed", "missile"].includes(spec.kind) && !(typeof e.system?.weight === "number" && Number.isFinite(e.system.weight) && e.system.weight >= 0))
         throw new Refusal(`${e.name}'s weight isn't known, so a fixed mount's Load can't be counted.`, 132);
       const kitKey = kitFor(spec, cls), kit = kitKey ? lookup(kitKey) : null;
       if (kitKey && kit?.type !== "vehicle_mod") throw new Refusal("The Firearm Conversion Kit isn't in this server's catalog.", 131);
       if (kitKey && b.actor.items.length + 2 > MAX_VEHICLE_ITEMS) throw new Refusal(`A vehicle holds at most ${MAX_VEHICLE_ITEMS} weapons and items here.`);
+      // p.133 capacity (Body missiles on a ground vehicle's external mounts, 300 kg per aircraft mount): refused here,
+      // from the same check the design result runs, so the message and the result agree.
+      // Compared as a multiset: two identical racks give the same message (code review r1).
+      const cap = () => designResult(b, tables).problems.filter(p => ["missileExternalCount", "missileMountKg"].includes(p.code)).map(p => p.msg);
+      const before = spec.kind === "missile" ? cap() : null;
       add(snapshot(e, { mount: spec.point ?? "turret", mountId: mountItem._id }));
+      if (before) {
+        const left = [...before], fresh = cap().filter(m => { const i = left.indexOf(m); if (i < 0) return true; left.splice(i, 1); return false; });
+        if (fresh.length) throw new Refusal(fresh[0], 133);
+      }
       const weaponId = b.actor.items.at(-1)._id;
       if (kit) { const k = snapshot(kit, { designMod: true, kitFor: weaponId }); k.system.rating = Math.max(1, Number(k.system.rating) || 1); add(k); }
       break;

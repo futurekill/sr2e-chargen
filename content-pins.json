@@ -4,8 +4,8 @@
     {
       "dir": "sr2e-foundryvtt",
       "repo": "futurekill/sr2e-foundryvtt",
-      "tag": "v0.178.0",
-      "commit": "dde0bc0962d88edb4e6ee605bfb25c5acfd45496"
+      "tag": "v0.180.0",
+      "commit": "cedf8e2385e2d5110349905fafa7d5d128a3eba4"
     },
     {
       "dir": "sr2e-corporate-security",
@@ -46,8 +46,8 @@
     {
       "dir": "sr2e-rigger-2",
       "repo": "futurekill/sr2e-rigger-2",
-      "tag": "v0.12.3",
-      "commit": "984dfb95230601b4b72a19cc8508c34eb869d454"
+      "tag": "v0.13.0",
+      "commit": "35c1adb4106e442a6db3016c2a4f662004f951b3"
     },
     {
       "dir": "sr2e-rigger-black-book",
