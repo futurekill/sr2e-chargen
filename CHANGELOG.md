@@ -3,6 +3,13 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.6.2 — 2026-12-10
+
+### Fixed
+- **The Resources shop showed only its first 30 items** (spells stopped at D), and the in-play shop only 20. Both now
+  say "Showing N of M" and have a **Show more** button that loads the next 50, so the whole catalog can be browsed.
+  Reported by a player.
+
 ## 1.6.1 — 2026-12-04
 
 ### Added

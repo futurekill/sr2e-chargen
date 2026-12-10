@@ -72,21 +72,24 @@
   const TYPE_NAME = { bioware: "Bioware", weapon: "Weapon", armor: "Armor", gear: "Gear", ammo: "Ammunition", cyberware: "Cyberware", spell: "Spell", focus: "Focus", adept_power: "Adept power", program: "Program", contact: "Contact", lifestyle: "Lifestyle", vehicle: "Vehicle" };
   const SHOP_TYPES = [...BUYABLE, "vehicle"];   // a vehicle is an actor: addVehicle, not addItem (S9)
   const CHOICE_NAME = { grade: "Grade", points: "Value", gain: "Bonus +", attribute: "Attribute", detail: "Detail (skill, substance…)", quantity: "Qty", bundles: "Boxes", rating: "Rating", force: "Force", strengthMinimum: "Str Min", in: "In", spell: "Spell", skill: "Skill", weapon: "Weapon", side: "Side", limb: "Built into", level: "Level", senses: "Senses (comma-separated)", kind: "As", months: "Months" };
-  let shopQ = $state(""), shopType = $state(""), shop = $state([]), shopBusy = $state(false);
+  let shopQ = $state(""), shopType = $state(""), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
   let shopTimer, shopSeq = 0;
+  /** One page of the Resources shop; `offset` > 0 appends ("Show more"), so the whole list can be browsed. */
+  async function shopPage(offset, mine) {
+    const p = new URLSearchParams({ limit: "50", offset: String(offset), offerable: "creation" });
+    for (const k of ["sr2", ...booksOf(body)]) p.append("book", k);
+    for (const t of shopType ? [shopType] : SHOP_TYPES) p.append("type", t);
+    if (shopQ.trim()) p.set("q", shopQ.trim());
+    shopBusy = true;
+    try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === shopSeq) { shop = offset ? [...shop, ...r.entries] : r.entries; shopTotal = r.total; } } catch (err) { if (!gone && mine === shopSeq) error = err.message; }
+    if (mine === shopSeq) shopBusy = false;
+  }
   function searchShop() {
     clearTimeout(shopTimer);
     const mine = ++shopSeq;   // only the latest search's answer is shown, even one still waiting to start (r1 #7, r2)
-    shopTimer = setTimeout(async () => {
-      const p = new URLSearchParams({ limit: "30", offerable: "creation" });
-      for (const k of ["sr2", ...booksOf(body)]) p.append("book", k);
-      for (const t of shopType ? [shopType] : SHOP_TYPES) p.append("type", t);
-      if (shopQ.trim()) p.set("q", shopQ.trim());
-      shopBusy = true;
-      try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === shopSeq) shop = r.entries; } catch (err) { if (!gone && mine === shopSeq) error = err.message; }
-      if (mine === shopSeq) shopBusy = false;
-    }, 250);
+    shopTimer = setTimeout(() => shopPage(0, mine), 250);
   }
+  const moreShop = () => shopPage(shop.length, shopSeq);
   searchShop();
   /** An entry and, for an implant weapon, its paired weapon (PLAN-M5l): the reducer adds both. */
   async function fetchEntry(id) {
@@ -202,18 +205,23 @@
   document.addEventListener("visibilitychange", onVisible);
   onDestroy(() => document.removeEventListener("visibilitychange", onVisible));
   let cashAmount = $state(0), cashDir = $state("in"), cashNote = $state(""), playQ = $state(""), playShop = $state([]), buying = $state(null), sellPct = $state({});
-  let playTimer, playSeq = 0;
+  let playTimer, playSeq = 0, playTotal = $state(0), playBusy = $state(false);
+  /** One page of the in-play shop; `offset` > 0 appends ("Show more"). */
+  async function playPage(offset, mine) {
+    const p = new URLSearchParams({ limit: "50", offset: String(offset), offerable: "play" });
+    for (const k of ["sr2", ...booksOf(body)]) p.append("book", k);
+    for (const t of PLAY_GEAR) p.append("type", t);
+    if (playQ.trim()) p.set("q", playQ.trim());
+    playBusy = true;
+    try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === playSeq) { playShop = offset ? [...playShop, ...r.entries] : r.entries; playTotal = r.total; } } catch (err) { if (!gone && mine === playSeq) error = err.message; }
+    if (mine === playSeq) playBusy = false;
+  }
   function searchPlay() {
     clearTimeout(playTimer);
     const mine = ++playSeq;   // only the latest search's answer is shown (as the Resources shop)
-    playTimer = setTimeout(async () => {
-      const p = new URLSearchParams({ limit: "20", offerable: "play" });
-      for (const k of ["sr2", ...booksOf(body)]) p.append("book", k);
-      for (const t of PLAY_GEAR) p.append("type", t);
-      if (playQ.trim()) p.set("q", playQ.trim());
-      try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === playSeq) playShop = r.entries; } catch (err) { if (!gone && mine === playSeq) error = err.message; }
-    }, 250);
+    playTimer = setTimeout(() => playPage(0, mine), 250);
   }
+  const morePlay = () => playPage(playShop.length, playSeq);
   searchPlay();
   /** Start buying an entry: its in-play choices with defaults, the street price shown, the price agreed prefilled. */
   async function startBuy(id) {
@@ -475,6 +483,7 @@
         <h3>Buy</h3>
         <label class="grow"><span>Search weapons, armor, gear, ammunition, cyberware, programs</span><input bind:value={playQ} oninput={searchPlay} maxlength="64"></label>
         <ul class="shop">{#each playShop as e (e.id)}<li><span class="name">{e.name}</span><span class="muted small">{TYPE_NAME[e.type] ?? e.type}{e.cost ? ` · list ${nuyen(e.cost)}` : ""} · {bookAbbr(e.book ?? e.listBook)}{e.citation?.page ? ` p.${e.citation.page}` : ""}</span><button type="button" class="quiet" onclick={() => startBuy(e.id)}>Buy…</button></li>{/each}</ul>
+        {#if playShop.length}<p class="muted small" aria-live="polite">Showing {playShop.length} of {playTotal}.{#if playShop.length < playTotal} <button type="button" class="quiet" disabled={playBusy} onclick={morePlay}>Show more</button>{/if}</p>{/if}
         {#if buying}
           <div class="row adders">
             <strong>{buying.rec.name}</strong>
@@ -956,6 +965,7 @@
             <li class="muted">{shopBusy ? "Searching…" : "Nothing matches."}</li>
           {/each}
         </ul>
+        {#if shop.length}<p class="muted small" aria-live="polite">Showing {shop.length} of {shopTotal}.{#if shop.length < shopTotal} <button type="button" class="quiet" disabled={shopBusy} onclick={moreShop}>Show more</button>{/if}</p>{/if}
       {/if}
       {#if bought.length}
         <div class="scroll"><table class="grid bought">

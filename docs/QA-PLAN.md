@@ -313,3 +313,8 @@ and the key.
 ## Drone autosofts (1.6.1; sr2e 0.181.0, Rigger 2 0.14.0) — test/workshop-mounts.test.mjs
 - [ ] Vehicle Workshop, a drone chassis (try Rotary UAV): the mod list offers TAPS Sharpshooter (1–2) and IPA ClearSight
       (1–3); a sedan refuses them ("drones only"); the Design Points go up by 2,500 per Rating.
+
+## Shop paging (1.6.2) — test/catalog.test.mjs (server paging)
+- [ ] Resources, Type = Spell, no search: "Showing 50 of N"; Show more until the end reaches spells starting with W;
+      the button goes away at the end. A new search starts again from the top.
+- [ ] In play (finished character), Nuyen → buy: "Showing 50 of N" and Show more work the same.
