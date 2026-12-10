@@ -6,6 +6,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { offerReason } from "../shared/purchase.mjs";
+import { shopCategory } from "../shared/shop-categories.mjs";
 
 export class CatalogError extends Error {}
 
@@ -105,7 +106,7 @@ export function loadCatalog(dir, { pins = null } = {}) {
   }
   // Search index: name and category, lower-cased once. Sorted by name for stable pages.
   const sorted = [...catalog.entries].sort((a, b) => a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : 1));
-  const index = sorted.map(e => ({ e, hay: `${e.name}\n${(e.category ?? []).join("\n")}`.toLowerCase() }));
+  const index = sorted.map(e => ({ e, cat: shopCategory(e), hay: `${e.name}\n${(e.category ?? []).join("\n")}`.toLowerCase() }));
   return { manifest, byId, index, vehicles, design, npcs, size: catalog.entries.length, offers: bookOffers(catalog.entries, catalog.books.map(x => x.key)) };
 }
 
@@ -139,11 +140,15 @@ function bookOffers(entries, books) {
   return out;
 }
 /** A page of summaries. `books` / `types`: arrays (empty = all); `q`: a plain substring, case-insensitive. */
-export function searchCatalog(catalog, { books = [], types = [], q = "", offset = 0, limit = 50, offerable = null } = {}) {
+export function searchCatalog(catalog, { books = [], types = [], q = "", cat = "", offset = 0, limit = 50, offerable = null } = {}) {
   const needle = String(q).trim().toLowerCase(), bookSet = new Set(books), typeSet = new Set(types);
   // `offerable` ("creation" | "play"): only what a character with exactly these books may buy (docs/PLAN-M5a.md).
   // A vehicle is bought with addVehicle (S9), core only for now: offered when it is the core book's.
   const offers = (e) => !offerable || offeredBy(e, books, offerable);
-  const hits = catalog.index.filter(({ e, hay }) => (!bookSet.size || bookSet.has(e.listBook)) && (!typeSet.size || typeSet.has(e.type)) && (!needle || hay.includes(needle)) && offers(e));
-  return { total: hits.length, offset, entries: hits.slice(offset, offset + Math.min(100, Math.max(1, limit))).map(({ e }) => summary(e)) };
+  const found = catalog.index.filter(({ e, hay }) => (!bookSet.size || bookSet.has(e.listBook)) && (!typeSet.size || typeSet.has(e.type)) && (!needle || hay.includes(needle)) && offers(e));
+  // The Category menu's choices: the categories of everything else that matches, with counts (shared/shop-categories.mjs).
+  const categories = {};
+  for (const h of found) if (h.cat) categories[h.cat] = (categories[h.cat] ?? 0) + 1;
+  const hits = cat ? found.filter(h => h.cat === cat) : found;
+  return { total: hits.length, offset, categories, entries: hits.slice(offset, offset + Math.min(100, Math.max(1, limit))).map(({ e }) => summary(e)) };
 }

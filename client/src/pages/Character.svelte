@@ -10,6 +10,7 @@
    * time, in order, each on top of the revision the previous answer gave.
    */
   import { untrack, onDestroy } from "svelte";
+  import { shopCategoryName } from "../../../shared/shop-categories.mjs";
   import { get, mutate, upload } from "../lib/api.js";
   import { derive, injuryPenalty } from "../../../shared/derive.mjs";
   import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
@@ -74,21 +75,25 @@
   const CHOICE_NAME = { grade: "Grade", points: "Value", gain: "Bonus +", attribute: "Attribute", detail: "Detail (skill, substance…)", quantity: "Qty", bundles: "Boxes", rating: "Rating", force: "Force", strengthMinimum: "Str Min", in: "In", spell: "Spell", category: "Spell category", skill: "Skill", weapon: "Weapon", side: "Side", limb: "Built into", level: "Level", senses: "Senses (comma-separated)", kind: "As", months: "Months" };
   // A spell category focus's choice reads as words, not keys (p.137).
   const optionLabel = (k, v) => k === "category" ? (v ? v[0].toUpperCase() + v.slice(1) : "Choose…") : v;
-  let shopQ = $state(""), shopType = $state(""), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
+  let shopQ = $state(""), shopType = $state(""), shopCat = $state(""), shopBook = $state(""), shopCats = $state({}), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
   let shopTimer, shopSeq = 0;
+  // The picked Book while it is still on; a book since turned off means all of them again (menu and search agree).
+  const shopBookNow = $derived(["sr2", ...booksOf(body)].includes(shopBook) ? shopBook : "");
   /** One page of the Resources shop; `offset` > 0 appends ("Show more"), so the whole list can be browsed. */
   async function shopPage(offset, mine) {
     const p = new URLSearchParams({ limit: "50", offset: String(offset), offerable: "creation" });
-    for (const k of ["sr2", ...booksOf(body)]) p.append("book", k);
+    for (const k of shopBookNow ? [shopBookNow] : ["sr2", ...booksOf(body)]) p.append("book", k);
     for (const t of shopType ? [shopType] : SHOP_TYPES) p.append("type", t);
     if (shopQ.trim()) p.set("q", shopQ.trim());
+    if (shopType && shopCat) p.set("cat", shopCat);
     shopBusy = true;
-    try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === shopSeq) { shop = offset ? [...shop, ...r.entries] : r.entries; shopTotal = r.total; } } catch (err) { if (!gone && mine === shopSeq) error = err.message; }
+    try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === shopSeq) { shop = offset ? [...shop, ...r.entries] : r.entries; shopTotal = r.total; shopCats = r.categories ?? {}; } } catch (err) { if (!gone && mine === shopSeq) error = err.message; }
     if (mine === shopSeq) shopBusy = false;
   }
   function searchShop() {
     clearTimeout(shopTimer);
     const mine = ++shopSeq;   // only the latest search's answer is shown, even one still waiting to start (r1 #7, r2)
+    shopBusy = true;   // no "Show more" for the old list while the new search waits
     shopTimer = setTimeout(() => shopPage(0, mine), 250);
   }
   const moreShop = () => shopPage(shop.length, shopSeq);
@@ -958,7 +963,9 @@
       {#if !finished}
         <div class="row adders">
           <label class="grow"><span>Search the core book{booksOf(body).length ? " and your sourcebooks" : ""}</span><input bind:value={shopQ} oninput={searchShop} maxlength="64" placeholder="Ares Predator, armor jacket, wired reflexes…"></label>
-          <label><span>Type</span><select bind:value={shopType} onchange={searchShop}><option value="">Everything</option>{#each SHOP_TYPES as t}<option value={t}>{TYPE_NAME[t]}</option>{/each}</select></label>
+          <label><span>Type</span><select bind:value={shopType} onchange={() => { shopCat = ""; searchShop(); }}><option value="">Everything</option>{#each SHOP_TYPES as t}<option value={t}>{TYPE_NAME[t]}</option>{/each}</select></label>
+          {#if shopType && (shopCat || Object.keys(shopCats).length > 1)}<label><span>Category</span><select bind:value={shopCat} onchange={searchShop}><option value="">Everything</option>{#each Object.entries(shopCat && !(shopCat in shopCats) ? { ...shopCats, [shopCat]: 0 } : shopCats).sort(([a], [b]) => shopCategoryName(a).localeCompare(shopCategoryName(b), "en")) as [k, n] (k)}<option value={k}>{shopCategoryName(k)} ({n})</option>{/each}</select></label>{/if}
+          {#if booksOf(body).length}<label><span>Book</span><select value={shopBookNow} onchange={(ev) => { shopBook = ev.currentTarget.value; searchShop(); }}><option value="">All my books</option>{#each ["sr2", ...booksOf(body)] as k (k)}<option value={k}>{catalogBookList.find(x => x.key === k)?.title ?? bookAbbr(k)}</option>{/each}</select></label>{/if}
         </div>
         <ul class="shop" aria-busy={shopBusy}>
           {#each shop as e (e.id)}

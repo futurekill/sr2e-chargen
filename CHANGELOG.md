@@ -3,6 +3,14 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.8.0 — 2026-12-10
+
+### Added
+- **The Resources shop has Category and Book menus.** After a Type, pick a Category: weapons by kind (Firearms,
+  Melee, Bows & thrown, Grenades, Heavy, Vehicle weapons), cyberware by Headware / Bodyware / Cyberlimbs, gear by
+  its kind (Electronics, Security, Medical…), spells by category, vehicles by kind. Each choice shows how many items
+  it holds. With sourcebooks on, the **Book** menu shows one book at a time. Asked for by a player.
+
 ## 1.7.1 — 2026-12-10
 
 ### Fixed

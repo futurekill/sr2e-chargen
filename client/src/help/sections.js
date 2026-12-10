@@ -55,6 +55,7 @@ export const SECTIONS = [
         "Mark your native language free (Intelligence + 2; SR2 p.74)." ] },
       { id: "resources", title: "Resources", steps: [
         "Search the shop and **Add**: gear, weapons, armor, cyberware, spells, foci, contacts, a lifestyle, vehicles. Set quantity, rating and Force on each row.",
+        "Narrow a long list: pick a **Type**, then a **Category** (Firearms, Headware, Combat spells…), and, with sourcebooks on, a **Book**. **Show more** loads the next 50.",
         "Gear is bought at list price, nothing above Rating 6 (SR2 p.46). Cyberware takes Essence.",
         "**From your garage**: **buy** a vehicle you built (its whole price) or **link** one (free; the sheet shows it as it stands).",
         "Two contacts are free; a gang, followers and a buddy cost extra (SR2 p.43–44)." ],

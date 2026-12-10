@@ -325,3 +325,9 @@ and the key.
 - [ ] The PDF sheet's Foci table says "Bonded to: Combat spells". Download "For Foundry", import: the focus is a
       category focus, Combat, bonded.
 - [ ] (1.7.1) A Power Focus Force 2 bought at creation: Magic Pool = Sorcery + 2; the Foundry import shows it active.
+
+## Shop Category and Book menus (1.8.0) — test/shop-categories.test.mjs
+- [ ] Resources: Type = Cyberware → a Category menu (Bodyware, Cyberlimbs, Headware, with counts); pick one: only
+      those, "Showing N of N". Change Type: Category resets to Everything. Type = Everything: no Category menu.
+- [ ] With a sourcebook on: the Book menu lists the core book and it; pick it: only its items. Turn the book off:
+      the list goes back to all books.
