@@ -3,12 +3,17 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## 1.6.2 — 2026-12-10
+## 1.6.3 — 2026-12-10
+
+The v1.6.2 tag was never published: CI's dependency audit failed on a new advisory. 1.6.3 carries its fix too.
 
 ### Fixed
 - **The Resources shop showed only its first 30 items** (spells stopped at D), and the in-play shop only 20. Both now
   say "Showing N of M" and have a **Show more** button that loads the next 50, so the whole catalog can be browsed.
   Reported by a player.
+
+### Security
+- `minimatch` (via @fastify/static → glob) 11.0.8 → 11.0.10 for GHSA-3924-r96c-gp9w (low).
 
 ## 1.6.1 — 2026-12-04
 

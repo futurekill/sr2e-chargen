@@ -28,4 +28,6 @@ Still to add when their code lands: `pg`, `mysql2` (the other two databases).
 
 ## Accepted audit findings
 None (2026-12-02). The deepmerge and picomatch exceptions of November no longer match anything in the lockfile and
-were removed; cross-spawn (dev, via eslint; GHSA-ghv9-86vm-4v8m, critical) was updated to 7.1.2 for 1.3.4.
+were removed; cross-spawn (dev, via eslint; GHSA-ghv9-86vm-4v8m, critical) was updated to 7.1.2 for 1.3.4; minimatch
+(production, via @fastify/static → glob; GHSA-3924-r96c-gp9w, low) to 11.0.10 for 1.6.3 (`npm update --before`, the
+release-age cooldown).
