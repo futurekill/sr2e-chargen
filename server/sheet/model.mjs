@@ -15,6 +15,9 @@ export function plain(v, max = Infinity) {
     .replace(/[ \t]+/g, " ").trim().slice(0, max);
 }
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+/** What a spell focus is bonded to: its spell, or its category of spells (core p.137). */
+const bondedTo = (s, items, max) => s.spellSubtype === "category" ? (s.spellCategory ? `${cap(s.spellCategory)} spells` : "")
+  : s.boundSpellId ? plain(items.find(x => x._id === s.boundSpellId)?.name ?? "", max) : "";
 const cite = (s) => (s?.citation?.page ? `${s.citation.book === "sr2" ? "SR2" : String(s.citation.book).toUpperCase()} p.${s.citation.page}` : "");
 const num = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000));
 const nuyen = (n) => `${Math.round(n).toLocaleString("en-US")}¥`;
@@ -109,7 +112,8 @@ export function sheetModel(body) {
     qualities: of("quality").map(i => [plain(i.name) + (i.system.attribute ? ` (${ATTR_NAMES[i.system.attribute] ?? i.system.attribute}${i.system.attributeBonus ? ` +${i.system.attributeBonus}` : ""})` : ""),
       (i.system.pointValue > 0 ? "+" : "") + String(i.system.pointValue ?? 0),
       plain(String(i.system.notes ?? "").replace(/<[^>]*>/g, " ").replace(/[<>]/g, ""), 80), cite(i.system)]),
-    foci: of("focus").map(i => [plain(i.name), `F${i.system.force}`, i.system.boundSpellId ? plain(items.find(x => x._id === i.system.boundSpellId)?.name ?? "", 80) : "", cite(i.system)]),
+    // The third column: a specific focus's spell, a category focus's category (p.137).
+    foci: of("focus").map(i => [plain(i.name), `F${i.system.force}`, bondedTo(i.system, items, 80), cite(i.system)]),
     // The third column carries the power's choice: Improved Ability's skill, the senses named (p.125).
     // Vehicles bought at creation (S9): the core stats from the kept source (Handling, Speed, Body, Armor, Signature, Pilot).
     // Garage vehicles (docs/PLAN-garage.md 8): a bought one is its snapshot above; a live linked one comes in `_linked`
@@ -237,7 +241,7 @@ function gameNote(i, items) {
     case "ammo": return `${s.quantity ?? 0} rds`;
     case "program": return `R${s.rating ?? 0} · ${programSizeText(i)} Mp`;
     case "weapon": return `${plain(s.damageCode, 20)} (not usable now)`;
-    case "focus": return `F${s.force ?? 0}${s.boundSpellId ? ` · ${plain(items.find(x => x._id === s.boundSpellId)?.name ?? "", 60)}` : ""}`;
+    case "focus": { const b = bondedTo(s, items, 60); return `F${s.force ?? 0}${b ? ` · ${b}` : ""}`; }
     case "adept_power": return `L${s.level ?? 0}${s.improvedSkill ? ` · ${plain(s.improvedSkill, 40)}` : /^Senses: /.test(s.notes ?? "") ? ` · ${plain(s.notes.slice(8), 60)}` : ""}`;
     case "quality": return `${s.pointValue > 0 ? "+" : ""}${s.pointValue ?? 0}`;
     default: return s.rating ? `R${s.rating}` : s.quantity > 1 ? `×${s.quantity}` : cap(String(i.type).replace(/_/g, " "));

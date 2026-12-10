@@ -3,9 +3,16 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## 1.6.3 — 2026-12-10
+## 1.7.0 — 2026-12-10
 
-The v1.6.2 tag was never published: CI's dependency audit failed on a new advisory. 1.6.3 carries its fix too.
+The v1.6.2 and v1.6.3 tags were never published (a new dependency advisory, then a new base-image CVE). 1.7.0 carries
+their changes.
+
+### Added
+- **Spell category foci** (core p.137; reported by a player building a destruction mage). The Resources shop lists the
+  **Spell Category Focus** (Force × 75,000¥): choose its **Spell category** (Combat, Detection, Health, Illusion or
+  Manipulation); bonding costs 3 × Force in Force Points. The sheet's Foci column, now "Bonded to", prints "Combat
+  spells", and the Foundry export carries the category. The core **Spell Focus** is now named **Specific Spell Focus**.
 
 ### Fixed
 - **The Resources shop showed only its first 30 items** (spells stopped at D), and the in-play shop only 20. Both now
@@ -14,6 +21,10 @@ The v1.6.2 tag was never published: CI's dependency audit failed on a new adviso
 
 ### Security
 - `minimatch` (via @fastify/static → glob) 11.0.8 → 11.0.10 for GHSA-3924-r96c-gp9w (low).
+- The image's distroless base is the current rebuild, for the glibc fix CVE-2026-136270 (high; libc6 2.41-12+deb13u6).
+
+### Changed
+- Content pins: sr2e v0.182.0, Grimoire v0.6.0 (its two spell foci now have the core prices).
 
 ## 1.6.1 — 2026-12-04
 

@@ -2,7 +2,7 @@
   "id": "sr2e-grimoire",
   "title": "Shadowrun 2E: The Grimoire",
   "description": "Character-facing magic content from The Grimoire, 2nd Edition (FASA 7903) for the Shadowrun 2nd Edition system: additional totems, foci, and physical adept powers.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "compatibility": {
     "minimum": "13",
     "verified": "13"
@@ -13,7 +13,7 @@
         "id": "sr2e",
         "type": "system",
         "compatibility": {
-          "minimum": "0.156.0"
+          "minimum": "0.182.0"
         }
       }
     ]

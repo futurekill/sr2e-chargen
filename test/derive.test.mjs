@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { derive, UNARMED_STRIKE } from "../shared/derive.mjs";
 import { parityPinSkip } from "./parity-pin.mjs";
 
-const fixture = JSON.parse(readFileSync(new URL("fixtures/parity/runners-v0.181.0.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("fixtures/parity/runners-v0.182.0.json", import.meta.url), "utf8"));
 const dir = new URL("../content/sr2e-foundryvtt/packs-src/runners/", import.meta.url);
 const sources = Object.fromEntries(readdirSync(dir).filter(f => f.endsWith(".json")).map(f => { const a = JSON.parse(readFileSync(new URL(f, dir), "utf8")); return [a._id, a]; }));
 const system = JSON.parse(readFileSync(new URL("../content/sr2e-foundryvtt/system.json", import.meta.url), "utf8"));

@@ -98,6 +98,8 @@
       "system.languageFamily",
       "system.grantedSkillCategory",
       "system.focusType",
+      "system.spellSubtype",
+      "system.spellCategory",
       "system.availability",
       "system.legality",
       "system.streetIndex",

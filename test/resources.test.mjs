@@ -60,15 +60,15 @@ test("Essence below 0 is reported; Magic follows Essence (p.45–46); magic need
 });
 
 test("spells and foci spend Force Points (p.46, p.137); only magicians", () => {
-  let b = start([...prio({ magic: "A", resources: "C" }), { op: "setMagic", type: "full_magician" }, ...buy("Mana Bolt", "Power Focus", "Spell Focus")]);
+  let b = start([...prio({ magic: "A", resources: "C" }), { op: "setMagic", type: "full_magician" }, ...buy("Mana Bolt", "Power Focus", "Specific Spell Focus")]);
   b = set(b, "Mana Bolt", { force: 6 });
   b = set(b, "Power Focus", { force: 2 });
-  b = set(b, "Spell Focus", { force: 3 });
+  b = set(b, "Specific Spell Focus", { force: 3 });
   assert.equal(item(b, "Power Focus").system.bondingCost, 10, "5 × Rating");
   assert.equal(item(b, "Power Focus").system.bonded, true, "creation pays the bond");
   assert.match(texts(b), /Spell Focus: choose the spell it's bonded to/);
-  b = set(b, "Spell Focus", { spell: idOf(b, "Mana Bolt") });
-  assert.equal(item(b, "Spell Focus").system.boundSpellId, idOf(b, "Mana Bolt"));
+  b = set(b, "Specific Spell Focus", { spell: idOf(b, "Mana Bolt") });
+  assert.equal(item(b, "Specific Spell Focus").system.boundSpellId, idOf(b, "Mana Bolt"));
   const v = validate(b);
   assert.deepEqual([v.budgets.forcePoints.spent, v.budgets.forcePoints.total], [6 + 10 + 3, 25]);
   assert.equal(v.budgets.resources.spent, 2 * 105000 + 3 * 45000, "Power Focus 105,000¥ × Rating, Specific Spell Focus 45,000¥ × Rating (p.263)");
@@ -109,13 +109,32 @@ test("skillsofts: the rating is a choice, the category is the entry's, the chip 
   assert.ok(validate(b).budgets.resources.spent > 0);
 });
 
+test("a spell category focus bonds to one category of spells: 3 × Force Points, Force × 75,000¥ (core p.137, p.263)", async () => {
+  let b = start([...prio({ magic: "A", resources: "C" }), { op: "setMagic", type: "full_magician" }, ...buy("Mana Bolt", "Spell Category Focus")]);
+  b = set(b, "Mana Bolt", { force: 4 });
+  b = set(b, "Spell Category Focus", { force: 2 });
+  assert.match(texts(b), /Spell Category Focus: choose the category of spells it's bonded to\. \[p\.137\]/);
+  assert.throws(() => set(b, "Spell Category Focus", { spell: idOf(b, "Mana Bolt") }), /no choice "spell"/, "a category focus has no bound spell");
+  assert.throws(() => set(b, "Spell Category Focus", { category: "astral" }), Refusal, "only the five categories");
+  b = set(b, "Spell Category Focus", { category: "combat" });
+  const f = item(b, "Spell Category Focus").system;
+  assert.deepEqual([f.spellSubtype, f.spellCategory, f.boundSpellId, f.bondingCost, f.bonded], ["category", "combat", "", 6, true]);
+  assert.doesNotMatch(texts(b), /Spell Category Focus: choose/);
+  const v = validate(b);
+  assert.equal(v.budgets.forcePoints.spent, 4 + 6, "Mana Bolt Force 4 + bonding 3 × 2");
+  assert.equal(v.budgets.resources.spent, 2 * 75000);
+  const { sheetModel } = await import("../server/sheet/model.mjs");
+  const row = sheetModel(b).foci.find(r => r[0] === "Spell Category Focus");
+  assert.equal(row[2], "Combat spells", "the sheet says what it is bonded to");
+});
+
 test("code review r1: rating above 6 reported, Bow Str Min 1–6, a focus bonds only this character's spell, unknown ops", () => {
   const gyro = catalog.entries.find(x => x.book === "sr2" && x.type === "gear" && Number(x.system.rating) > 6 && !(x.system.ratingStats?.length > 1) && !(x.system.costPerRating > 0));
   if (gyro) assert.match(texts(start(buy(gyro.name))), /no starting gear above 6\. \[p\.44\]/, gyro.name);
   const bow = start(buy("Bow"));
   assert.throws(() => set(bow, "Bow", { strengthMinimum: 7 }), /1 to 6/);
-  let b = start([{ op: "setMagic", type: "full_magician" }, ...buy("Spell Focus")]);
-  assert.throws(() => set(b, "Spell Focus", { spell: "cg00000000000099" }), /this character's spells/);
+  let b = start([{ op: "setMagic", type: "full_magician" }, ...buy("Specific Spell Focus")]);
+  assert.throws(() => set(b, "Specific Spell Focus", { spell: "cg00000000000099" }), /this character's spells/);
   assert.throws(() => applyOp(newCharacter("X"), { op: "__proto__" }), Refusal);
   assert.throws(() => applyOp(newCharacter("X"), { op: "toString" }), Refusal);
   const mage = start([...prio({ magic: "A", resources: "A" }), { op: "setMagic", type: "full_magician" }]);

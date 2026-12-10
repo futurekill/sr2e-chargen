@@ -36,7 +36,9 @@ export function choiceSpec(rec, { inPlay = false } = {}) {
       ...(!inPlay && isLimbOption(rec) && optionKindOf(rec) === "device" ? { device: text() } : {}),   // core p.261 (docs/PLAN-M5m.md)
       ...(!inPlay && !String(rec.source ?? "").includes("sr2e-shadowtech") ? { grade: oneOf(CYBER_GRADES) } : {}) };
     case "spell": return { force: int(1, 6) };   // "no starting spell can have a Force greater than 6" (p.46)
-    case "focus": return { ...(s.focusType === "spell_lock" ? {} : { force: int(1, 6) }), ...(s.focusType === "spell" ? { spell: text() } : {}),
+    // A spell focus bonds to one spell, or (a category focus, p.137) to one category of spells.
+    case "focus": return { ...(s.focusType === "spell_lock" ? {} : { force: int(1, 6) }),
+      ...(s.focusType === "spell" ? (s.spellSubtype === "category" ? { category: oneOf(["", ...SPELL_CATEGORIES]) } : { spell: text() }) : {}),
       ...(s.focusType === "weapon" ? { weapon: text() } : {}) };
     case "program": return { rating: int(1, top) };   // no starting gear above Rating 6 (p.46)
     case "contact": return rec.catalogId ? { kind: oneOf(["contact", "buddy"]) } : {};   // gangs and followers: addExtra / setExtra
@@ -305,9 +307,13 @@ export const powerKeyOf = (rec) => adeptPowerKey({ name: rec.name, flags: rec.fl
 /** Improved Physical Senses' named improvements: comma-separated, trimmed, no blanks. */
 export const sensesOf = (t) => String(t ?? "").split(",").map(x => x.trim()).filter(Boolean);
 
-/** Bonding cost in Force Points (core p.137, Focus Bonding Table). */
-export function bondingCost(focusType, force) {
+/** The spell categories a category focus can serve (core p.137; the spell items' `category`). */
+export const SPELL_CATEGORIES = ["combat", "detection", "health", "illusion", "manipulation"];
+
+/** Bonding cost in Force Points (core p.137, Focus Bonding Table): a spell category focus is 3 × Rating. */
+export function bondingCost(focusType, force, spellSubtype = "specific") {
   const f = Math.max(1, force || 1);
+  if (focusType === "spell" && spellSubtype === "category") return 3 * f;
   return { spell: f, spirit: 2 * f, power: 5 * f, spell_lock: 1 }[focusType] ?? f;
 }
 
@@ -380,9 +386,10 @@ export function project(rec, c, recs = {}) {
     }
   }
   if (rec.type === "focus") {
-    s.bondingCost = bondingCost(s.focusType, s.force);
+    s.bondingCost = bondingCost(s.focusType, s.force, s.spellSubtype);
     s.bonded = s.focusType === "weapon" ? !!c.weapon : s.focusType !== "spell_lock";   // creation pays the bond (p.46); a lock bonds when it locks a spell (p.138)
-    if (s.focusType === "spell") { s.spellSubtype = "specific"; s.boundSpellId = c.spell ?? ""; }
+    if (s.focusType === "spell" && s.spellSubtype === "category") { s.boundSpellId = ""; s.spellCategory = c.category ?? ""; }
+    else if (s.focusType === "spell") { s.spellSubtype = "specific"; s.boundSpellId = c.spell ?? ""; }
     if (s.focusType === "weapon") {   // p.137 bond, p.263 price; unbonded it is priced at Reach 0, its lowest
       s.bondedWeaponId = c.weapon ?? "";
       const w = recs[c.weapon]?.snapshot;

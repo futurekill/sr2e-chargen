@@ -314,7 +314,13 @@ and the key.
 - [ ] Vehicle Workshop, a drone chassis (try Rotary UAV): the mod list offers TAPS Sharpshooter (1–2) and IPA ClearSight
       (1–3); a sedan refuses them ("drones only"); the Design Points go up by 2,500 per Rating.
 
-## Shop paging (1.6.3) — test/catalog.test.mjs (server paging)
+## Shop paging (1.7.0) — test/catalog.test.mjs (server paging)
 - [ ] Resources, Type = Spell, no search: "Showing 50 of N"; Show more until the end reaches spells starting with W;
       the button goes away at the end. A new search starts again from the top.
 - [ ] In play (finished character), Nuyen → buy: "Showing 50 of N" and Show more work the same.
+
+## Spell category foci (1.7.0; sr2e 0.182.0) — test/resources.test.mjs
+- [ ] A full magician buys the Spell Category Focus: a "Spell category" select (Choose…, Combat, …); until chosen the
+      rules panel says "choose the category of spells it's bonded to (p.137)". Force 2 → 6 Force Points, 150,000¥.
+- [ ] The PDF sheet's Foci table says "Bonded to: Combat spells". Download "For Foundry", import: the focus is a
+      category focus, Combat, bonded.

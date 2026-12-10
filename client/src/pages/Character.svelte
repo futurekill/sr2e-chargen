@@ -71,7 +71,9 @@
   // Resources (docs/PLAN-M2c.md).
   const TYPE_NAME = { bioware: "Bioware", weapon: "Weapon", armor: "Armor", gear: "Gear", ammo: "Ammunition", cyberware: "Cyberware", spell: "Spell", focus: "Focus", adept_power: "Adept power", program: "Program", contact: "Contact", lifestyle: "Lifestyle", vehicle: "Vehicle" };
   const SHOP_TYPES = [...BUYABLE, "vehicle"];   // a vehicle is an actor: addVehicle, not addItem (S9)
-  const CHOICE_NAME = { grade: "Grade", points: "Value", gain: "Bonus +", attribute: "Attribute", detail: "Detail (skill, substance…)", quantity: "Qty", bundles: "Boxes", rating: "Rating", force: "Force", strengthMinimum: "Str Min", in: "In", spell: "Spell", skill: "Skill", weapon: "Weapon", side: "Side", limb: "Built into", level: "Level", senses: "Senses (comma-separated)", kind: "As", months: "Months" };
+  const CHOICE_NAME = { grade: "Grade", points: "Value", gain: "Bonus +", attribute: "Attribute", detail: "Detail (skill, substance…)", quantity: "Qty", bundles: "Boxes", rating: "Rating", force: "Force", strengthMinimum: "Str Min", in: "In", spell: "Spell", category: "Spell category", skill: "Skill", weapon: "Weapon", side: "Side", limb: "Built into", level: "Level", senses: "Senses (comma-separated)", kind: "As", months: "Months" };
+  // A spell category focus's choice reads as words, not keys (p.137).
+  const optionLabel = (k, v) => k === "category" ? (v ? v[0].toUpperCase() + v.slice(1) : "Choose…") : v;
   let shopQ = $state(""), shopType = $state(""), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
   let shopTimer, shopSeq = 0;
   /** One page of the Resources shop; `offset` > 0 appends ("Show more"), so the whole list can be browsed. */
@@ -489,7 +491,7 @@
             <strong>{buying.rec.name}</strong>
             {#each Object.entries(choiceSpec(buying.rec, { inPlay: true })) as [k, sp] (k)}
               <label><span>{CHOICE_NAME[k] ?? k}</span>
-                {#if sp.kind === "oneOf"}<select value={buying.choices[k]} onchange={(ev) => { buying.choices[k] = typeof sp.values[0] === "number" ? Number(ev.currentTarget.value) : ev.currentTarget.value; buying.price = streetFor(buying.rec, buying.choices); }}>{#each sp.values as v}<option value={v}>{v}</option>{/each}</select>
+                {#if sp.kind === "oneOf"}<select value={buying.choices[k]} onchange={(ev) => { buying.choices[k] = typeof sp.values[0] === "number" ? Number(ev.currentTarget.value) : ev.currentTarget.value; buying.price = streetFor(buying.rec, buying.choices); }}>{#each sp.values as v}<option value={v}>{optionLabel(k, v)}</option>{/each}</select>
                 {:else if sp.kind === "int"}<input type="number" min={sp.lo} max={sp.hi} value={buying.choices[k]} onchange={(ev) => { const n = numberFrom(ev); if (Number.isInteger(n) && n >= sp.lo && n <= sp.hi) { buying.choices[k] = n; buying.price = streetFor(buying.rec, buying.choices); } }}>
                 {:else}<input value={buying.choices[k]} maxlength="60" onchange={(ev) => { buying.choices[k] = ev.currentTarget.value; }}>{/if}</label>
             {/each}
@@ -621,7 +623,7 @@
                             <input type="number" min={sp.lo} max={sp.hi} step="1" value={x.r.choices[k]} disabled={finished} aria-label={ctlName(x, k)}
                               onchange={(ev) => { const n = numberFrom(ev); if (Number.isInteger(n) && n >= sp.lo && n <= sp.hi) setChoice(x.id, k, n); else ev.currentTarget.value = x.r.choices[k]; }}>
                           {:else if sp.kind === "oneOf"}
-                            <select value={x.r.choices[k]} disabled={finished} aria-label={ctlName(x, k)} onchange={(ev) => setChoice(x.id, k, typeof sp.values[0] === "number" ? Number(ev.currentTarget.value) : ev.currentTarget.value)}>{#each sp.values as v}<option value={v}>{v}</option>{/each}</select>
+                            <select value={x.r.choices[k]} disabled={finished} aria-label={ctlName(x, k)} onchange={(ev) => setChoice(x.id, k, typeof sp.values[0] === "number" ? Number(ev.currentTarget.value) : ev.currentTarget.value)}>{#each sp.values as v}<option value={v}>{optionLabel(k, v)}</option>{/each}</select>
                           {:else if k === "in"}
                             <select value={x.r.choices.in} disabled={finished} aria-label={ctlName(x, "in")} onchange={(ev) => setChoice(x.id, "in", ev.currentTarget.value)}><option value="">On its own</option>{#each eyes as e (e.id)}<option value={e.id}>{e.r.name}</option>{/each}</select>
                           {:else if k === "spell"}

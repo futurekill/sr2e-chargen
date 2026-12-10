@@ -4,8 +4,8 @@
     {
       "dir": "sr2e-foundryvtt",
       "repo": "futurekill/sr2e-foundryvtt",
-      "tag": "v0.181.0",
-      "commit": "d328d017032cb55ecf602995b70545d6816f5dde"
+      "tag": "v0.182.0",
+      "commit": "5bcad885aa6302e8dd7dee3899ab081d449ea733"
     },
     {
       "dir": "sr2e-corporate-security",
@@ -34,8 +34,8 @@
     {
       "dir": "sr2e-grimoire",
       "repo": "futurekill/sr2e-grimoire",
-      "tag": "v0.5.1",
-      "commit": "64665c623969d6f7be407d4c1163aa518c804d89"
+      "tag": "v0.6.0",
+      "commit": "f03804933d40f1b2bef0e685cdf42ce2bab17851"
     },
     {
       "dir": "sr2e-neo-anarchists",

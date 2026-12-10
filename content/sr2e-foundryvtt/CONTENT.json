@@ -1,8 +1,8 @@
 {
   "dir": "sr2e-foundryvtt",
   "repo": "futurekill/sr2e-foundryvtt",
-  "tag": "v0.181.0",
-  "commit": "d328d017032cb55ecf602995b70545d6816f5dde",
+  "tag": "v0.182.0",
+  "commit": "5bcad885aa6302e8dd7dee3899ab081d449ea733",
   "files": {
     "assets/pregen_portraits/glitch.webp": "d755a662065cf7ef209e114aab076e44ab813440",
     "assets/pregen_portraits/hexen.webp": "8bb0b8aad3f732fe85a2f700fe9b77c914e6475d",
@@ -11,7 +11,7 @@
     "assets/pregen_portraits/silk.webp": "9f83b6be644b75579b509122dd994c0322f93ea8",
     "assets/pregen_portraits/tiger.webp": "10891674af5a2c72cc7e4494ee3b391d9c887498",
     "assets/pregen_portraits/whisper.webp": "6b1b231d3e24c6ba89ebd261440b86bde2db4838",
-    "lang/en.json": "f13be819be543f8e8c2f00d1d48d73cbe294c171",
+    "lang/en.json": "06d4d5ce83657fecadc56beac11f4349a06b305c",
     "module/config.mjs": "2152e1e348fe5d90709daaf76f59de88694c7de4",
     "module/rules/books.mjs": "a2f41e8dcf70828dbf9532c649a5fea933609f34",
     "module/rules/claim-rules.mjs": "55176cd26ea0e279ae1fb996c15eb31a954b2e25",
@@ -20,7 +20,7 @@
     "module/rules/npc-rules.mjs": "eaab387557c587aad5c25e51a6ef7eb5150c2737",
     "module/rules/quality-rules.mjs": "1f64c7262c9ba3a996009cd537dda38006288854",
     "module/rules/shapeshift-rules.mjs": "1ceafa60b2b8a62508b2604c71f0d795ca7145b2",
-    "module/rules/sr2e-rules.mjs": "7cb46172dde52162ed52f900692990b6580cdb2f",
+    "module/rules/sr2e-rules.mjs": "fe449b76d850db90eccd753273f02df8fdba9d7c",
     "module/rules/vehicle-design.mjs": "b173b287883c7ea545421f3468621ce62d208008",
     "module/rules/vehicle-mounts-r2.mjs": "f567c46b3788d4435bf6a971bef647c557613cc2",
     "module/rules/vehicle-mounts.mjs": "88fa26bcdbf12b9aa3688c080f11694f24fe1592",
@@ -255,7 +255,8 @@
     "packs-src/cyberware/_subfolder_hw_eyes_b99b5f276be14335.json": "24c258b0cc0a7c3b1551cb5f76278cc289882b36",
     "packs-src/cyberware/_subfolder_hw_internals_1c9a771b95382e71.json": "5bfa2e4e82b670eebf57d8ae59590091c7953740",
     "packs-src/foci/Power_Focus_190bbf3b8cbfd15b.json": "83b6c40e803239b2f26ff4e1b13eaf4f259ae33e",
-    "packs-src/foci/Spell_Focus_11519515c88e8801.json": "d7c866073db4bdefb4605a35e641b63c97a8fde1",
+    "packs-src/foci/Specific_Spell_Focus_11519515c88e8801.json": "d6bc9b46ae4f8de7aed7310cd0f233ec36e42ede",
+    "packs-src/foci/Spell_Category_Focus_50d4d3108d398134.json": "a27f943509663909dbe3ca68253cc8bb03209c79",
     "packs-src/foci/Spell_Lock_364245b6a78f4502.json": "695e7a1fcaddb07fe6e419dc2b6aed9d390d51e3",
     "packs-src/foci/Spirit_Focus_a4ea2cf2a8fd5c23.json": "cf43496afe3eb6a906ee40b33f171d95c416af05",
     "packs-src/foci/Weapon_Focus_a2cdf22e33036c3a.json": "6fc362479dff1be0d20d1746a04cf21dbadd79b0",
@@ -716,6 +717,6 @@
     "packs-src/weapons/_subfolder_sniper_rifle_6d8b9811f947bd91.json": "f856b44d9d800069ef4e688d0b01889ef7e1033f",
     "packs-src/weapons/_subfolder_sport_rifle_c07931b8ddd4ff16.json": "4440a910975a6325eba9bc702e1015ed8d1e7e4e",
     "packs-src/weapons/_subfolder_taser_a6839df7cd4a9019.json": "0e5430599874bf68eeef7dbf2cbfeab2dc5fa420",
-    "system.json": "91babd7f6f76325f3728f883c00515ef64acad8c"
+    "system.json": "5fe577b6eeab00c48e6859f3b1adca2ecafff470"
   }
 }

@@ -10,13 +10,16 @@
     "bonded": false,
     "active": false,
     "expendable": false,
-    "costPerForce": 0,
-    "cost": 0,
-    "notes": "Bonded to one specific named spell (cheaper and narrower than a category focus). Bonding Karma = 1 × Force. Grimoire p.24, 27.",
+    "costPerForce": 45000,
+    "cost": 45000,
+    "notes": "Bonded to one specific named spell (cheaper and narrower than a category focus). Bonding Karma = 1 × Force. Grimoire p.24, 27; price core p.263 (Force × 45,000¥).",
     "citation": {
       "book": "grim",
       "page": "24"
-    }
+    },
+    "spellSubtype": "specific",
+    "availability": "4/48 hrs",
+    "streetIndex": 2
   },
   "effects": [],
   "flags": {},

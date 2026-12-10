@@ -1183,7 +1183,9 @@ export function validate(body) {
     // Adepts are magicians (p.124) and get Force Points (p.46); a physical adept's only useful focus is a weapon focus (p.124).
     if (i.type === "focus" && mtype === "none") add("resources", "error", `${i.name}: only a magician bonds a focus.`, 46);
     else if (i.type === "focus" && mtype === "physical_adept" && i.system.focusType !== "weapon") add("resources", "error", `${i.name}: a physical adept can use only a weapon focus.`, 124);
-    if (i.type === "focus" && i.system.focusType === "spell") {
+    if (i.type === "focus" && i.system.focusType === "spell" && i.system.spellSubtype === "category") {
+      if (!c.category) add("resources", "todo", `${i.name}: choose the category of spells it's bonded to.`, 137);
+    } else if (i.type === "focus" && i.system.focusType === "spell") {
       if (!c.spell) add("resources", "todo", `${i.name}: choose the spell it's bonded to.`, 137);
       else if (!spellIds.has(c.spell)) add("resources", "error", `${i.name}: its spell is no longer on this character.`, 137);
     }

@@ -10,13 +10,17 @@
     "bonded": false,
     "active": false,
     "expendable": false,
-    "costPerForce": 0,
-    "cost": 0,
-    "notes": "Covers one entire spell category (Combat, Detection, Health, Illusion, or Manipulation). Bonding Karma = 3 × Force. (Also called a Spell Purpose Focus.) Grimoire p.24, 27.",
+    "costPerForce": 75000,
+    "cost": 75000,
+    "notes": "Covers one entire spell category (Combat, Detection, Health, Illusion, or Manipulation), chosen when it is bonded. Bonding Karma = 3 × Force. (Also called a Spell Purpose Focus; the core price list's \"Spell Type Focus\".) Grimoire p.24, 27; price core p.263 (Force × 75,000¥).",
     "citation": {
       "book": "grim",
       "page": "24"
-    }
+    },
+    "spellSubtype": "category",
+    "spellCategory": "",
+    "availability": "5/48 hrs",
+    "streetIndex": 2
   },
   "effects": [],
   "flags": {},
