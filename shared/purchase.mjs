@@ -388,6 +388,7 @@ export function project(rec, c, recs = {}) {
   if (rec.type === "focus") {
     s.bondingCost = bondingCost(s.focusType, s.force, s.spellSubtype);
     s.bonded = s.focusType === "weapon" ? !!c.weapon : s.focusType !== "spell_lock";   // creation pays the bond (p.46); a lock bonds when it locks a spell (p.138)
+    s.active = s.bonded;   // a starting magician's bonded foci are on, so a Power Focus counts in the Magic Pool (user ruling 2026-12-10)
     if (s.focusType === "spell" && s.spellSubtype === "category") { s.boundSpellId = ""; s.spellCategory = c.category ?? ""; }
     else if (s.focusType === "spell") { s.spellSubtype = "specific"; s.boundSpellId = c.spell ?? ""; }
     if (s.focusType === "weapon") {   // p.137 bond, p.263 price; unbonded it is priced at Reach 0, its lowest

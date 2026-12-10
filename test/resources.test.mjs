@@ -59,13 +59,16 @@ test("Essence below 0 is reported; Magic follows Essence (p.45–46); magic need
   assert.match(texts(b), /Sorcery needs a Magic Rating/);
 });
 
-test("spells and foci spend Force Points (p.46, p.137); only magicians", () => {
+test("spells and foci spend Force Points (p.46, p.137); only magicians", async () => {
   let b = start([...prio({ magic: "A", resources: "C" }), { op: "setMagic", type: "full_magician" }, ...buy("Mana Bolt", "Power Focus", "Specific Spell Focus")]);
   b = set(b, "Mana Bolt", { force: 6 });
   b = set(b, "Power Focus", { force: 2 });
   b = set(b, "Specific Spell Focus", { force: 3 });
   assert.equal(item(b, "Power Focus").system.bondingCost, 10, "5 × Rating");
   assert.equal(item(b, "Power Focus").system.bonded, true, "creation pays the bond");
+  assert.equal(item(b, "Power Focus").system.active, true, "a bonded focus starts active (ruling 2026-12-10)");
+  const { derive } = await import("../shared/derive.mjs");
+  assert.equal(derive({ actor: b.actor }).pools.magic, 2, "Sorcery 0 + an active Power Focus 2");
   assert.match(texts(b), /Spell Focus: choose the spell it's bonded to/);
   b = set(b, "Specific Spell Focus", { spell: idOf(b, "Mana Bolt") });
   assert.equal(item(b, "Specific Spell Focus").system.boundSpellId, idOf(b, "Mana Bolt"));

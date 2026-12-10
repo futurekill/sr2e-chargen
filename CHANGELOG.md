@@ -3,6 +3,13 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.7.1 — 2026-12-10
+
+### Fixed
+- **A Power Focus bought at creation added nothing to the Magic Pool.** The app bonded it but left it inactive, and
+  only an active power focus adds dice. Every focus bonded at creation now starts **active**, on the sheet and in the
+  Foundry export (RULINGS R24). Reported by a player.
+
 ## 1.7.0 — 2026-12-10
 
 The v1.6.2 and v1.6.3 tags were never published (a new dependency advisory, then a new base-image CVE). 1.7.0 carries

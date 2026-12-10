@@ -324,3 +324,4 @@ and the key.
       rules panel says "choose the category of spells it's bonded to (p.137)". Force 2 → 6 Force Points, 150,000¥.
 - [ ] The PDF sheet's Foci table says "Bonded to: Combat spells". Download "For Foundry", import: the focus is a
       category focus, Combat, bonded.
+- [ ] (1.7.1) A Power Focus Force 2 bought at creation: Magic Pool = Sorcery + 2; the Foundry import shows it active.
