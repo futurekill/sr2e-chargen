@@ -35,3 +35,14 @@ test("search: the tree counts what the other filters match, by type and category
   assert.equal(searchCatalog(c, { books: ["sr2"], types: ["armor"], cat: "none" }).total, all.groups.armor[""], '"none" = the uncategorized items');
   assert.equal(searchCatalog(c, { books: ["sr2"], types: ["weapon"], cat: "none" }).total, 0);
 });
+
+test("an Edge or Flaw's one-line description: its first sentence, skipping a value-only one, at most 160 characters", async () => {
+  const { firstSentence } = await import("../server/catalog.mjs");
+  assert.equal(firstSentence("Bonus dice to resist physical damage."), "Bonus dice to resist physical damage.");
+  assert.equal(firstSentence("Value −2 or −4. Willpower is lower. More."), "Willpower is lower.");
+  assert.equal(firstSentence("Body ÷ 2 days. Next."), "Body ÷ 2 days.");
+  assert.equal(firstSentence(undefined), "");
+  const long = firstSentence("word ".repeat(80));
+  assert.ok(long.length <= 160 && long.endsWith("…"), long);
+  for (const e of catalog.entries.filter(x => x.type === "quality")) assert.ok(firstSentence(e.text?.notes?.value), `${e.name} has a description`);
+});

@@ -11,9 +11,18 @@ import { shopCategory } from "../shared/shop-categories.mjs";
 export class CatalogError extends Error {}
 
 const SUMMARY = ["id", "name", "type", "kind", "book", "listBook", "package", "citation", "cost", "category"];
+/** The first sentence of a short text, at most 160 characters ("" when the reduced-content mode removed the text). */
+export function firstSentence(t) {
+  // A leading "Value −2 or −4." says only the price, which the picker shows already: skip it.
+  const text = String(t ?? "").replace(/\s+/g, " ").trim().replace(/^Value [^.]*\.\s*/, ""), end = text.search(/[.!?](\s|$)/);
+  const one = end >= 0 ? text.slice(0, end + 1) : text;
+  return one.length > 160 ? `${one.slice(0, 159).replace(/\s+\S*$/, "")}…` : one;
+}
+
 const summary = (e) => ({ ...Object.fromEntries(SUMMARY.map(k => [k, e[k]])),
-  // An Edge or Flaw's kind and printed value, for the picker (PLAN-M5d).
-  ...(e.type === "quality" ? { quality: { kind: e.system?.kind ?? "", value: Number(e.system?.pointValue) || 0 } } : {}),
+  // An Edge or Flaw's kind, printed value and what it does in one line, for the picker (PLAN-M5d). `uuid` matches it
+  // to a bought one (the record's source).
+  ...(e.type === "quality" ? { uuid: e.uuid, quality: { kind: e.system?.kind ?? "", value: Number(e.system?.pointValue) || 0, about: firstSentence(e.text?.notes?.value) } } : {}),
   // A weapon's type, for the Garage's mount picker (docs/PLAN-garage.md 4; code review r1 #2).
   ...(e.type === "weapon" ? { weaponType: e.system?.weaponType ?? "" } : {}),
   // A vehicle mod's rule data (no prose), for the Workshop's mod picker (docs/PLAN-workshop.md 1.5).

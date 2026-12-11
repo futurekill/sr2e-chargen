@@ -332,3 +332,10 @@ and the key.
 - [ ] Type a name: the flat list of matches from every type; clear it: the tree again.
 - [ ] With a sourcebook on: the Book menu; pick it: the tree's counts change to that book. Turn the book off: back to
       all books (the tree closes and reloads).
+
+## Edges and Flaws descriptions; wide layout (1.10.0) — test/shop-categories.test.mjs
+- [ ] Concept, Companion on: Edges and Flaws are two collapsible lists; each row has its value, one line saying what
+      it does, and Add. A bought one shows the same line under its name.
+- [ ] At 2560 px wide: the page fills ~1920 px; Resources shows the shop tree left and the bought table right (the
+      table stays in view while scrolling); Edges and Flaws side by side. At 1280 px and on a phone: one column, no
+      sideways scrolling.

@@ -3,6 +3,16 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.10.0 — 2026-12-10
+
+### Changed
+- **Edges and Flaws say what they do.** The drop-down is now two lists, Edges and Flaws, each row with its value, a
+  one-line description and an **Add** button; a bought Edge or Flaw shows its description too. Asked for by the user.
+- **The character editor uses a big screen.** It grows with the window up to about 1920 px (it stopped at about
+  1150 px). On wide screens (about 1600 px and more) the Resources shop and the list of what is bought sit side by
+  side, the bought list staying in view while you browse, and the Edges and Flaws lists sit side by side. Text keeps
+  a readable line length; phones and small windows are unchanged. Asked for by the user.
+
 ## 1.9.1 — 2026-12-10
 
 The v1.9.0 tag was never published: CI's accessibility scan still searched for the shop's old placeholder. 1.9.1

@@ -88,7 +88,7 @@
 
 <style>
   .tree { border-top: 1px solid var(--line); margin-bottom: 1rem; }
-  .branch > summary { cursor: pointer; display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; min-height: 2.75rem; align-items: center; border-bottom: 1px solid var(--line); }
+  .branch > summary { width: 100%; cursor: pointer; display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; min-height: 2.75rem; align-items: center; border-bottom: 1px solid var(--line); }
   .branch > summary .label { font-weight: 700; }
   .branch > summary .count { color: var(--muted); }
   .branch > summary::-webkit-details-marker { display: none; }

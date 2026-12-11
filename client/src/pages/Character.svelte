@@ -172,7 +172,7 @@
   const qualityTotals = $derived(qualitiesBought.reduce((t, x) => { const v = Number(x.item?.system.pointValue) || 0; return v > 0 ? { ...t, edges: t.edges + v } : { ...t, flaws: t.flaws + v }; }, { edges: 0, flaws: 0 }));
   // The books with Edges and Flaws: the Companion, Cyberpirates, Rigger 2.
   const QUALITY_BOOKS = ["sc", "cp", "r2"];
-  let qualityList = $state([]), qualityPick = $state(""), qualityBooksLoaded = "";
+  let qualityList = $state([]), qualityBooksLoaded = "";
   $effect(() => {
     const qb = booksOf(body).filter(k => QUALITY_BOOKS.includes(k)).sort().join(",");
     if (!qb || qualityBooksLoaded === qb) return;
@@ -688,15 +688,22 @@
           <p class="muted small">Optional, the GM's call: {asBP ? "Edges cost Building Points and Flaws add them (the GM's option, Priorities step)." : "take any Edges and Flaws whose values add up to 0."} A Bonus Attribute Point past the racial maximum costs 2. <span class="cite">Companion p.22–35</span></p>
           <p>Edges <strong>+{qualityTotals.edges}</strong>, Flaws <strong>{qualityTotals.flaws}</strong>{#if asBP}: {qualityTotals.edges + qualityTotals.flaws} Building Points.{:else}: {qualityTotals.edges + qualityTotals.flaws === 0 ? "balanced" : `${qualityTotals.edges + qualityTotals.flaws > 0 ? "+" : ""}${qualityTotals.edges + qualityTotals.flaws} to balance`}.{/if}</p>
           {#if !finished}
-            <div class="row adders">
-              <label class="grow"><span>Add an Edge or Flaw</span>
-                <select bind:value={qualityPick}>
-                  <option value="">Choose…</option>
-                  {#each [["edge", "Edges"], ["flaw", "Flaws"]] as [k, label] (k)}
-                    <optgroup {label}>{#each qualityList.filter(e => e.quality?.kind === k) as e (e.id)}<option value={e.id}>{e.name} ({e.quality.value > 0 ? "+" : ""}{e.quality.value}){e.book !== "sc" ? ` · ${bookAbbr(e.book)}` : ""}</option>{/each}</optgroup>
-                  {/each}
-                </select></label>
-              <button type="button" disabled={!qualityPick} onclick={() => { buy(qualityPick); qualityPick = ""; }}>Add</button>
+            <!-- A list, not a drop-down, so each one says what it does (asked for by the user, 1.10.0). -->
+            <div class="qsplit">
+            {#each [["edge", "Edges"], ["flaw", "Flaws"]] as [k, label] (k)}
+              {@const list = qualityList.filter(e => e.quality?.kind === k)}
+              {#if list.length}
+                <details class="qbranch"><summary><span class="label">{label}</span> <span class="muted">{list.length}</span></summary>
+                  <ul class="qlist">
+                    {#each list as e (e.id)}
+                      <li><span class="qname">{e.name} <strong>{e.quality.value > 0 ? "+" : ""}{e.quality.value}</strong>{#if e.book !== "sc"} <span class="muted small">{bookAbbr(e.book)}</span>{/if}</span>
+                        {#if e.quality.about}<span class="muted small qabout">{e.quality.about}</span>{/if}
+                        <button type="button" class="quiet" aria-label={`Add ${e.name}`} onclick={() => buy(e.id)}>Add</button></li>
+                    {/each}
+                  </ul>
+                </details>
+              {/if}
+            {/each}
             </div>
           {/if}
           {#if qualitiesBought.length}
@@ -704,7 +711,8 @@
               <thead><tr><th scope="col">Edge or Flaw</th><th scope="col">Choices</th><th scope="col">Value</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
               <tbody>
                 {#each qualitiesBought as x (x.id)}
-                  <tr><th scope="row">{x.r.name}<br><span class="muted small">{bookAbbr(x.r.snapshot.citation?.book ?? "sc")} p.{x.r.snapshot.citation?.page}</span></th>
+                  {@const about = qualityList.find(e => e.uuid && e.uuid === x.r.source)?.quality.about}
+                  <tr><th scope="row">{x.r.name}<br><span class="muted small">{bookAbbr(x.r.snapshot.citation?.book ?? "sc")} p.{x.r.snapshot.citation?.page}</span>{#if about}<br><span class="muted small qabout">{about}</span>{/if}</th>
                     <td class="choices">{@render choiceControls(x)}</td>
                     <td class="price">{(x.item?.system.pointValue ?? 0) > 0 ? "+" : ""}{x.item?.system.pointValue ?? 0}</td>
                     <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.r.name}`} onclick={() => change({ op: "removeItem", itemId: x.id })}>✕</button></td></tr>
@@ -961,6 +969,8 @@
     <div id="step-resources" role="tabpanel" aria-labelledby="tab-resources" hidden={tab !== "resources"}>
       <h2>Resources</h2>
       <p class="muted">Spend your nuyen on gear at list price; magicians (adepts too) spend Force Points on bonding foci, and full magicians on spells (Force up to 6); a physical adept uses only a weapon focus, and buys its powers here with power points (its Magic Rating). No starting gear above Rating 6. Cybereyes take up to .5 Essence of accessories for free. <span class="cite">SR2 p.46, p.124–126, p.137, p.247</span></p>
+      <!-- Wide screens: the shop and what is bought side by side (1.10.0). -->
+      <div class="split" class:done={finished}><div class="split-main">
       {#if !finished}
         <div class="row adders">
           <label class="grow"><span>Search the core book{booksOf(body).length ? " and your sourcebooks" : ""}</span><input bind:value={shopQ} oninput={searchShop} maxlength="64" placeholder="Search by name, or browse below"></label>
@@ -979,6 +989,7 @@
         {#if shop.length}<p class="muted small" aria-live="polite">Showing {shop.length} of {shopTotal}.{#if shop.length < shopTotal} <button type="button" class="quiet" disabled={shopBusy} onclick={moreShop}>Show more</button>{/if}</p>{/if}
         {/if}
       {/if}
+      </div><div class="split-side">
       {#if bought.length}
         <div class="scroll"><table class="grid bought">
           <thead><tr><th scope="col">Item</th><th scope="col">Choices</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
@@ -997,6 +1008,7 @@
       {:else}
         <p class="muted">Nothing bought yet.</p>
       {/if}
+      </div></div>
       {#if vehicles.length}
         <h3>Vehicles</h3>
         <div class="scroll"><table class="grid bought">
@@ -1141,6 +1153,18 @@
 <style>
   .sheet { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 60rem) { .sheet { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; } .panel { position: sticky; top: 1rem; } }
+  @media (min-width: 110rem) { .sheet { grid-template-columns: minmax(0, 1fr) 22rem; } }
+  /* Big screens use their width: the shop beside the purchases, Edges beside Flaws (asked for by the user, 1.10.0). */
+  .split { display: grid; gap: 0 2rem; grid-template-columns: minmax(0, 1fr); }
+  .qsplit { display: grid; gap: 0 2rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 100rem) {
+    .split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+    .split-side { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+    .split.done { grid-template-columns: minmax(0, 1fr); }   /* finished: no shop, the purchases take the width */
+    .split.done .split-side { position: static; max-height: none; overflow: visible; }
+    .qsplit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .split-side table.bought { width: 100%; }
+  }
   [role="tabpanel"] { scroll-margin-top: 1rem; }
   [role="tabpanel"][hidden] { display: none; }
   /* The step tabs: they wrap onto a second row rather than hide (every step stays in sight); on a phone, one row that
@@ -1211,6 +1235,17 @@
   table.skills select { width: 100%; max-width: 9rem; }
   .rating { color: var(--accent); }
   .small { font-size: .82rem; }
+  .qbranch > summary { cursor: pointer; display: flex; gap: .5rem; align-items: center; min-height: 2.75rem; border-bottom: 1px solid var(--line); }
+  .qbranch > summary .label { font-weight: 700; }
+  .qbranch > summary::-webkit-details-marker { display: none; }
+  .qbranch > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+  .qbranch[open] > summary::before { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .qbranch > summary::before { transition: none; } }
+  .qlist { list-style: none; margin: 0 0 .5rem 1.25rem; padding: 0; max-height: 24rem; overflow: auto; }
+  .qlist li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .75rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  .qlist .qabout { grid-column: 1; }
+  .qlist button { grid-column: 2; grid-row: 1 / span 2; }
+  .qabout { font-weight: normal; }
   ul.shop { list-style: none; margin: 0 0 1rem; padding: 0; max-height: 18rem; overflow: auto; border-top: 1px solid var(--line); }
   ul.shop li { display: flex; gap: .25rem .75rem; align-items: center; flex-wrap: wrap; padding: .35rem 0; border-bottom: 1px solid var(--line); }
   ul.shop .name { font-weight: 700; margin-right: auto; }

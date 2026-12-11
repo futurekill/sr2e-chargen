@@ -37,7 +37,7 @@ export const SECTIONS = [
       { id: "concept", title: "Concept", steps: [
         "Name the character and write notes. Add a **portrait**: upload a JPEG, PNG or WebP (re-encoded, location data removed) or **Choose a premade one**.",
         "Tick the **Sourcebooks** your table uses (or **All**). The core book is always on. A book can be turned off once nothing on the character comes from it.",
-        "With the Shadowrun Companion on, **Edges and Flaws** appear here; they must add up to 0." ] },
+        "With the Shadowrun Companion on, **Edges and Flaws** appear here; they must add up to 0. Open the Edges or Flaws list to see what each one does, and **Add** it." ] },
       { id: "priorities", title: "Priorities", steps: [
         "Give Race, Magic, Attributes, Skills and Resources one letter each, A to E (SR2 p.44). Picking a letter already in use swaps the two.",
         "With the Companion on you can use **Sum-to-10** or **Point-based** creation instead (Companion p.20–21)." ] },
