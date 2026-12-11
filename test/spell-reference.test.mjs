@@ -1,11 +1,18 @@
 /** The printed sheet's "Spells and powers" pages (1.12.0): the descriptions come from the catalog by the item's source. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { loadCatalog, bookTexts } from "../server/catalog.mjs";
+import { buildCatalog, writeCatalog } from "../tools/build-catalog.mjs";
 import { sheetModel, cardModel } from "../server/sheet/model.mjs";
 import { newCharacter } from "../shared/creation.mjs";
 
-const catalog = loadCatalog(new URL("../catalog", import.meta.url).pathname);
+// Built from the pinned content, as CI has no catalog/ (it is built, never committed).
+const root = new URL("../", import.meta.url), dir = mkdtempSync(join(tmpdir(), "spellref-"));
+writeCatalog(buildCatalog({ pins: JSON.parse(readFileSync(new URL("content-pins.json", root), "utf8")).content, contentDir: new URL("content", root).pathname }), dir);
+const catalog = loadCatalog(dir);
 const entry = (type, name) => [...catalog.byId.values()].find(e => e.type === type && e.name === name);
 
 test("bookTexts: a spell's and a power's catalog text by item id; other items and unknown sources get none", () => {
