@@ -1,4 +1,5 @@
 <script>
+  import { fresh } from "../lib/fresh.js";
   import { get, mutate } from "../lib/api.js";
   import { go } from "../lib/router.svelte.js";
   let docs = $state(null), trash = $state([]), archived = $state([]), error = $state(""), name = $state(""), kind = $state("character"), busy = $state(false);
@@ -123,7 +124,7 @@
 {/if}
 {#if canStrip}
   <div class="selection row" role="group" aria-label="Print strips">
-    {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} target="_blank" rel="noopener">Print strips ({stripIds.length})</a>
+    {#if stripIds.length && stripIds.length <= STRIP_MAX}<a class="button" href={stripHref} onclick={fresh} onauxclick={fresh} target="_blank" rel="noopener">Print strips ({stripIds.length})</a>
     {:else}<button type="button" disabled>Print strips ({stripIds.length})</button>{/if}
     {#if stripIds.length}<button type="button" class="quiet" onclick={() => (picked = new Set())}>Clear</button>{/if}
     <span class="muted small" aria-live="polite">{stripIds.length > STRIP_MAX ? `Tick ${STRIP_MAX} at most for one print.` : stripIds.length ? `${stripIds.length} ticked: the core book's NPC strips (p.312), five to a page, in list order.` : "Tick characters and NPCs below to print them as the core book's NPC strips (p.312)."}{hiddenPicks > 0 ? ` ${hiddenPicks} ticked ${hiddenPicks === 1 ? "is" : "are"} hidden by the filter or a closed group.` : ""}</span>

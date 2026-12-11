@@ -13,6 +13,7 @@
   import ShopTree from "../lib/ShopTree.svelte";
   import { get, mutate, upload } from "../lib/api.js";
   import { derive, injuryPenalty } from "../../../shared/derive.mjs";
+  import { fresh } from "../lib/fresh.js";
   import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
   import { applyOp, validate, karmaOptions, undoable, surgeryPreview, booksOf, priorityTable, freeContacts, withRacial, formMod, edgeMax, PLAY_GEAR, cardIds, cardEligible, CARD_TYPES, CATEGORIES, CATEGORY_NAMES, LETTERS, METATYPES, MAGIC_TYPES, MAGIC_NAMES, TRADITIONS, ATTRIBUTES, ATTR_NAMES, CUSTOM_SKILL_CATEGORIES, totemNames } from "../../../shared/creation.mjs";
   import { TABLES, racialProfile, metavariantNotes, metavariantFrom, ONI_SOURCE, qualityEffects, BP_NUYEN_TIERS } from "../../../shared/rules.mjs";
@@ -1086,7 +1087,7 @@
         <label><span>Font</span><select bind:value={sheetFont}><option value="">My account's font</option><option value="standard">Standard</option><option value="readable">Readable</option></select></label>
       </div>
       <h3>Full sheet</h3>
-      <p class="row"><a class="button" href={sheetHref} target="_blank" rel="noopener">Print sheet</a>
+      <p class="row"><a class="button" href={sheetHref} onclick={fresh} onauxclick={fresh} target="_blank" rel="noopener">Print sheet</a>
         <a class="button quiet" href={`/api/documents/${server.document.id}/statblock.md`} download>Stat block (Markdown)</a></p>
       <h3>Table card</h3>
       <p class="muted">One page for the table: attributes, pools, monitors, and the rows you tick below. Everything stays on the full sheet.</p>
@@ -1103,7 +1104,7 @@
         {#if !fit}<span class="muted">Checking the fit…</span>
         {:else if fit.fits}<span class="good-text">Fits on one page.</span>
         {:else}<span class="bad">{fit.message || "It doesn't fit."}</span>{/if}
-        <a class="button quiet" class:disabled={!cardReady} aria-disabled={!cardReady} href={cardReady ? `/api/documents/${server.document.id}/card.pdf?${cardQuery}` : undefined} target="_blank" rel="noopener">Print card</a>
+        <a class="button quiet" class:disabled={!cardReady} aria-disabled={!cardReady} href={cardReady ? `/api/documents/${server.document.id}/card.pdf?${cardQuery}` : undefined} onclick={fresh} onauxclick={fresh} target="_blank" rel="noopener">Print card</a>
       </p>
     </div>
 

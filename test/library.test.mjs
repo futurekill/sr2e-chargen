@@ -277,6 +277,8 @@ test("the printable sheet: a character's PDF, rendered in a separate process; dr
   assert.equal(res.headers["content-type"], "application/pdf");
   assert.equal(res.rawPayload.subarray(0, 5).toString(), "%PDF-");
   assert.equal((await razor.call("GET", `${D}/${id}/sheet.pdf?paper=legal`)).statusCode, 400);
+  // The client stamps every print link with t (client/src/lib/fresh.js) so browsers never show a stale copy (1.11.1).
+  for (const kind of ["sheet.pdf", "card.pdf"]) assert.equal((await razor.call("GET", `${D}/${id}/${kind}?t=1765400000000`)).statusCode, 200, `${kind} takes t`);
   const dragon = (await razor.call("POST", `${D}/characters`, { name: "龍" })).json().document.id;
   const bad = await razor.call("GET", `${D}/${dragon}/sheet.pdf`);
   assert.equal(bad.statusCode, 422); assert.match(bad.json().error, /U\+9F8D/);

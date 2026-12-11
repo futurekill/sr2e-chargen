@@ -120,7 +120,7 @@ export default async function documentRoutes(app) {
     (req) => L.restoreRevision(req.ctx, me(req), req.params.id, Number(req.params.n), req.body, key(req)));
   // The printable sheet (docs/PLAN-sheet.md): characters only; rate-limited per user, one render at a time server-wide.
   app.get("/:id/sheet.pdf", { config: { rateLimit: { max: 6, timeWindow: "1 minute", keyGenerator: (req) => `sheet:${me(req)}` } },
-    schema: { params: idParams, querystring: { type: "object", additionalProperties: false, properties: { paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, style: { enum: [...SHEET_STYLE_KEYS] } } } } },
+    schema: { params: idParams, querystring: { type: "object", additionalProperties: false, properties: { paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, t: { type: "string", pattern: "^[0-9]{1,16}$" }, style: { enum: [...SHEET_STYLE_KEYS] } } } } },
   async (req, reply) => {
     const { document, body } = await L.getDocument(req.ctx, me(req), req.params.id);
     if (document.kind !== "character") return reply.code(409).send({ error: "Only a character has a sheet.", code: "wrong-kind" });
@@ -135,7 +135,7 @@ export default async function documentRoutes(app) {
   // asked. The same per-user limit and render queue as the sheet.
   const UUIDS = `^${UUID.slice(1, -1)}(,${UUID.slice(1, -1)}){0,${STRIP_MAX - 1}}$`;
   app.get("/strips.pdf", { config: { rateLimit: { max: 6, timeWindow: "1 minute", keyGenerator: (req) => `sheet:${me(req)}` } },
-    schema: { querystring: { type: "object", additionalProperties: false, required: ["ids"], properties: { ids: { type: "string", pattern: UUIDS }, paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] } } } } },
+    schema: { querystring: { type: "object", additionalProperties: false, required: ["ids"], properties: { ids: { type: "string", pattern: UUIDS }, paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, t: { type: "string", pattern: "^[0-9]{1,16}$" } } } } },
   async (req, reply) => {
     const ids = [...new Set(req.query.ids.toLowerCase().split(","))];
     const items = [];
@@ -152,7 +152,7 @@ export default async function documentRoutes(app) {
     return pdf;
   });
   // The one-page table card (docs/PLAN-sheet.md slice 4): the chosen rows; refused when they don't fit.
-  const sheetQuery = { type: "object", additionalProperties: false, properties: { paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, style: { enum: [...SHEET_STYLE_KEYS] } } };
+  const sheetQuery = { type: "object", additionalProperties: false, properties: { paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, t: { type: "string", pattern: "^[0-9]{1,16}$" }, style: { enum: [...SHEET_STYLE_KEYS] } } };
   const cardOpts = (req, body, fitOnly) => ({ paper: req.query.paper ?? "letter", style: req.query.style ?? SHEET_STYLE_KEYS[0], card: cardIds(body), fitOnly,
     font: req.query.font ?? (req.session.user.prefs?.readableFont ? "readable" : "standard") });
   const characterOf = async (req, reply) => {

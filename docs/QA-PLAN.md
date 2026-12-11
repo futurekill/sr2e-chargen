@@ -346,3 +346,7 @@ and the key.
 - [ ] At 2560 px: library groups in columns; catalog filters in a sidebar that stays in view; NPC in two columns; a
       vehicle design's result box stays beside the form while scrolling the modifications. Help, account, what's new
       and a draft stay a reading column. A missing document and /admin for a non-admin stay narrow.
+
+## Prints are never stale (1.11.1)
+- [ ] Print the sheet and the card, change an attribute or buy armor, print again in the same style and font: the
+      new PDF shows the change. The same for Print strips after editing a ticked NPC.

@@ -3,6 +3,14 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.11.1 — 2026-12-11
+
+### Fixed
+- **Print sheet, Print card and Print strips always show the character as it is now.** After the first print, some
+  browsers showed the same PDF again, even after edits; only a new font or style gave a fresh one. Each click now opens
+  a new address, so the browser can't reuse an old copy. (The server always made a fresh PDF; this was the browser's
+  copy.) Reported by a player: "the table card isn't updating past the first draft".
+
 ## 1.11.0 — 2026-12-10
 
 ### Changed
