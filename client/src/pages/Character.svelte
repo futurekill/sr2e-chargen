@@ -10,7 +10,7 @@
    * time, in order, each on top of the revision the previous answer gave.
    */
   import { untrack, onDestroy } from "svelte";
-  import { shopCategoryName } from "../../../shared/shop-categories.mjs";
+  import ShopTree from "../lib/ShopTree.svelte";
   import { get, mutate, upload } from "../lib/api.js";
   import { derive, injuryPenalty } from "../../../shared/derive.mjs";
   import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
@@ -75,19 +75,20 @@
   const CHOICE_NAME = { grade: "Grade", points: "Value", gain: "Bonus +", attribute: "Attribute", detail: "Detail (skill, substance…)", quantity: "Qty", bundles: "Boxes", rating: "Rating", force: "Force", strengthMinimum: "Str Min", in: "In", spell: "Spell", category: "Spell category", skill: "Skill", weapon: "Weapon", side: "Side", limb: "Built into", level: "Level", senses: "Senses (comma-separated)", kind: "As", months: "Months" };
   // A spell category focus's choice reads as words, not keys (p.137).
   const optionLabel = (k, v) => k === "category" ? (v ? v[0].toUpperCase() + v.slice(1) : "Choose…") : v;
-  let shopQ = $state(""), shopType = $state(""), shopCat = $state(""), shopBook = $state(""), shopCats = $state({}), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
+  let shopQ = $state(""), shopBook = $state(""), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
   let shopTimer, shopSeq = 0;
   // The picked Book while it is still on; a book since turned off means all of them again (menu and search agree).
   const shopBookNow = $derived(["sr2", ...booksOf(body)].includes(shopBook) ? shopBook : "");
+  const shopBooks = $derived(shopBookNow ? [shopBookNow] : ["sr2", ...booksOf(body)]);
   /** One page of the Resources shop; `offset` > 0 appends ("Show more"), so the whole list can be browsed. */
   async function shopPage(offset, mine) {
     const p = new URLSearchParams({ limit: "50", offset: String(offset), offerable: "creation" });
-    for (const k of shopBookNow ? [shopBookNow] : ["sr2", ...booksOf(body)]) p.append("book", k);
-    for (const t of shopType ? [shopType] : SHOP_TYPES) p.append("type", t);
-    if (shopQ.trim()) p.set("q", shopQ.trim());
-    if (shopType && shopCat) p.set("cat", shopCat);
+    for (const k of shopBooks) p.append("book", k);
+    for (const t of SHOP_TYPES) p.append("type", t);
+    if (!shopQ.trim()) { shop = []; shopTotal = 0; shopBusy = false; return; }   // no search: the tree (ShopTree) browses
+    p.set("q", shopQ.trim());
     shopBusy = true;
-    try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === shopSeq) { shop = offset ? [...shop, ...r.entries] : r.entries; shopTotal = r.total; shopCats = r.categories ?? {}; } } catch (err) { if (!gone && mine === shopSeq) error = err.message; }
+    try { const r = await get(`/api/catalog/entries?${p}`); if (!gone && mine === shopSeq) { shop = offset ? [...shop, ...r.entries] : r.entries; shopTotal = r.total; } } catch (err) { if (!gone && mine === shopSeq) error = err.message; }
     if (mine === shopSeq) shopBusy = false;
   }
   function searchShop() {
@@ -962,11 +963,12 @@
       <p class="muted">Spend your nuyen on gear at list price; magicians (adepts too) spend Force Points on bonding foci, and full magicians on spells (Force up to 6); a physical adept uses only a weapon focus, and buys its powers here with power points (its Magic Rating). No starting gear above Rating 6. Cybereyes take up to .5 Essence of accessories for free. <span class="cite">SR2 p.46, p.124–126, p.137, p.247</span></p>
       {#if !finished}
         <div class="row adders">
-          <label class="grow"><span>Search the core book{booksOf(body).length ? " and your sourcebooks" : ""}</span><input bind:value={shopQ} oninput={searchShop} maxlength="64" placeholder="Ares Predator, armor jacket, wired reflexes…"></label>
-          <label><span>Type</span><select bind:value={shopType} onchange={() => { shopCat = ""; searchShop(); }}><option value="">Everything</option>{#each SHOP_TYPES as t}<option value={t}>{TYPE_NAME[t]}</option>{/each}</select></label>
-          {#if shopType && (shopCat || Object.keys(shopCats).length > 1)}<label><span>Category</span><select bind:value={shopCat} onchange={searchShop}><option value="">Everything</option>{#each Object.entries(shopCat && !(shopCat in shopCats) ? { ...shopCats, [shopCat]: 0 } : shopCats).sort(([a], [b]) => shopCategoryName(a).localeCompare(shopCategoryName(b), "en")) as [k, n] (k)}<option value={k}>{shopCategoryName(k)} ({n})</option>{/each}</select></label>{/if}
+          <label class="grow"><span>Search the core book{booksOf(body).length ? " and your sourcebooks" : ""}</span><input bind:value={shopQ} oninput={searchShop} maxlength="64" placeholder="Search by name, or browse below"></label>
           {#if booksOf(body).length}<label><span>Book</span><select value={shopBookNow} onchange={(ev) => { shopBook = ev.currentTarget.value; searchShop(); }}><option value="">All my books</option>{#each ["sr2", ...booksOf(body)] as k (k)}<option value={k}>{catalogBookList.find(x => x.key === k)?.title ?? bookAbbr(k)}</option>{/each}</select></label>{/if}
         </div>
+        {#if !shopQ.trim()}
+          {#key shopBooks.join()}<ShopTree books={shopBooks} types={SHOP_TYPES} typeName={TYPE_NAME} {bookAbbr} {nuyen} onadd={buy} />{/key}
+        {:else}
         <ul class="shop" aria-busy={shopBusy}>
           {#each shop as e (e.id)}
             <li><span class="name">{e.name}</span><span class="muted small">{TYPE_NAME[e.type] ?? e.type}{e.cost ? ` · ${nuyen(e.cost)}` : ""} · {bookAbbr(e.book ?? e.listBook)}{e.citation?.page ? ` p.${e.citation.page}` : ""}</span><button type="button" class="quiet" onclick={() => buy(e.id)}>Add</button></li>
@@ -975,6 +977,7 @@
           {/each}
         </ul>
         {#if shop.length}<p class="muted small" aria-live="polite">Showing {shop.length} of {shopTotal}.{#if shop.length < shopTotal} <button type="button" class="quiet" disabled={shopBusy} onclick={moreShop}>Show more</button>{/if}</p>{/if}
+        {/if}
       {/if}
       {#if bought.length}
         <div class="scroll"><table class="grid bought">

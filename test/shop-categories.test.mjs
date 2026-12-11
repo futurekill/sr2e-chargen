@@ -19,19 +19,19 @@ test("categories read as words", () => {
   for (const e of catalog.entries) { const k = shopCategory(e); if (k) assert.doesNotMatch(shopCategoryName(k), /_/, k); }
 });
 
-test("search: the Category menu counts what the other filters match, and filters by it", async () => {
+test("search: the tree counts what the other filters match, by type and category, and filters by category", async () => {
   const { mkdtempSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
   const { writeCatalog } = await import("../tools/build-catalog.mjs"), { loadCatalog, searchCatalog } = await import("../server/catalog.mjs");
   const dir = mkdtempSync(join(tmpdir(), "shopcat-"));
   writeCatalog(catalog, dir);
-  const c = loadCatalog(dir), base = { books: ["sr2"], types: ["weapon"] };
-  const all = searchCatalog(c, base);
-  assert.ok(all.categories.firearms > 0 && all.categories.melee > 0, JSON.stringify(all.categories));
-  for (const [cat, n] of Object.entries(all.categories)) {
-    const r = searchCatalog(c, { ...base, cat });
-    assert.equal(r.total, n, cat);
-    assert.deepEqual(r.categories, all.categories, "the menu keeps every choice while one is picked");
-  }
-  assert.equal(Object.values(all.categories).reduce((a, b) => a + b, 0), all.total, "every weapon is in one category");
-  assert.equal(searchCatalog(c, { ...base, cat: "nonesuch" }).total, 0);
+  const c = loadCatalog(dir), all = searchCatalog(c, { books: ["sr2"], limit: 1 });
+  const w = all.groups.weapon;
+  assert.ok(w.firearms > 0 && w.melee > 0 && !("" in w), JSON.stringify(w));
+  assert.deepEqual(Object.keys(all.groups.armor), [""], "a type with no categories is one branch");
+  for (const [cat, n] of Object.entries(w)) assert.equal(searchCatalog(c, { books: ["sr2"], types: ["weapon"], cat }).total, n, cat);
+  const sum = Object.values(all.groups).flatMap(Object.values).reduce((a, b) => a + b, 0);
+  assert.equal(sum, all.total, "every entry is in exactly one branch");
+  assert.equal(searchCatalog(c, { books: ["sr2"], types: ["weapon"], cat: "nonesuch" }).total, 0);
+  assert.equal(searchCatalog(c, { books: ["sr2"], types: ["armor"], cat: "none" }).total, all.groups.armor[""], '"none" = the uncategorized items');
+  assert.equal(searchCatalog(c, { books: ["sr2"], types: ["weapon"], cat: "none" }).total, 0);
 });

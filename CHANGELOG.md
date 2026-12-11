@@ -3,6 +3,14 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.9.0 — 2026-12-10
+
+### Changed
+- **The Resources shop is a tree, like a Foundry compendium.** Open a type (Weapon 63), then a category (Firearms 32)
+  to see its items; a type with no categories (Armor) opens straight to its items. Items load when a branch opens,
+  50 at a time. Typing in the search box shows the matching items from every type instead. The Type and Category
+  menus of 1.8.0 are gone; the Book menu stays and filters both. Asked for by the user.
+
 ## 1.8.0 — 2026-12-10
 
 ### Added

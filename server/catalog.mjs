@@ -146,9 +146,9 @@ export function searchCatalog(catalog, { books = [], types = [], q = "", cat = "
   // A vehicle is bought with addVehicle (S9), core only for now: offered when it is the core book's.
   const offers = (e) => !offerable || offeredBy(e, books, offerable);
   const found = catalog.index.filter(({ e, hay }) => (!bookSet.size || bookSet.has(e.listBook)) && (!typeSet.size || typeSet.has(e.type)) && (!needle || hay.includes(needle)) && offers(e));
-  // The Category menu's choices: the categories of everything else that matches, with counts (shared/shop-categories.mjs).
-  const categories = {};
-  for (const h of found) if (h.cat) categories[h.cat] = (categories[h.cat] ?? 0) + 1;
-  const hits = cat ? found.filter(h => h.cat === cat) : found;
-  return { total: hits.length, offset, categories, entries: hits.slice(offset, offset + Math.min(100, Math.max(1, limit))).map(({ e }) => summary(e)) };
+  // The shop's tree: everything that matches, counted by type, then category ("" = none; shared/shop-categories.mjs).
+  const groups = {};
+  for (const h of found) { const g = (groups[h.e.type] ??= {}); g[h.cat] = (g[h.cat] ?? 0) + 1; }
+  const hits = cat ? found.filter(h => h.cat === (cat === "none" ? "" : cat)) : found;   // "none": no category
+  return { total: hits.length, offset, groups, entries: hits.slice(offset, offset + Math.min(100, Math.max(1, limit))).map(({ e }) => summary(e)) };
 }
