@@ -120,6 +120,19 @@ export function loadCatalog(dir, { pins = null } = {}) {
 }
 
 /** One entry, as the routes and the ops reducer see it: a vehicle carries its complete actor source (S9). */
+/** The book text of a character's spells and adept powers, by item id, found by the item's compendium source (the
+ *  printed sheet's "Spells and powers" pages). Bought items keep only their stats; the text stays in the catalog. */
+export function bookTexts(catalog, items = []) {
+  if (!catalog) return {};
+  catalog.byUuid ??= new Map([...catalog.byId.values()].filter(e => e.uuid).map(e => [e.uuid, e]));
+  const out = {};
+  for (const i of items) {
+    if (i.type !== "spell" && i.type !== "adept_power") continue;
+    const t = Object.values(catalog.byUuid.get(i._stats?.compendiumSource)?.text ?? {}).map(x => x?.value).filter(Boolean).join("\n");
+    if (t) out[i._id] = t;
+  }
+  return out;
+}
 export function entryOf(catalog, id) {
   const e = catalog?.byId.get(id);
   if (!e) return null;

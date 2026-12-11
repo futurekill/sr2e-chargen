@@ -2,6 +2,7 @@
  * The sheet model (docs/PLAN-sheet.md §2): one character as sections of plain strings, the single source every sheet
  * style draws. No markup: every user string is reduced to plain text here (controls and bidi overrides removed).
  */
+import { htmlText } from "./strip.mjs";
 import { derive, UNARMED_STRIKE } from "../../shared/derive.mjs";
 import { validate, totemNames, CATEGORY_NAMES, ATTR_NAMES, MAGIC_NAMES } from "../../shared/creation.mjs";
 import { secondhandDead, deriveProgram, label } from "../../shared/rules.mjs";
@@ -32,7 +33,7 @@ export function cardModel(body, chosen) {
     out[k] = at.map(i => m[k][i]); rowIds[k] = at.map(i => m.rowIds[k][i]);
   }
   return { ...m, card: true, attacks: out.attacks, skills: out.skills, cyberware: out.cyberware, spells: out.spells, powers: out.powers, bioware: [], rowIds,
-    gear: [], foci: [], vehicles: [], qualities: [], history: [], notes: "", record: null };
+    gear: [], foci: [], vehicles: [], qualities: [], history: [], notes: "", record: null, reference: [] };
 }
 
 export function sheetModel(body) {
@@ -139,9 +140,26 @@ export function sheetModel(body) {
     vehicleStats: [...Object.keys(body.creation?.vehicles ?? {}).sort().map(k => body.creation.vehicles[k].source),
       ...Object.keys(body.vehicles ?? {}).sort().map(k => ({ ...body.vehicles[k].source, name: `${body.vehicles[k].source.name} (bought in play)` })),
       ...(body._linked ?? []).map(l => l.source)].map(vehicleStatsOf),   // same names and order as `vehicles`, uncapped
-    record: recordPartition(d, items, sys)
+    record: recordPartition(d, items, sys),
+    // The "Spells and powers" pages (1.12.0): each with its stats line and description. The text is the catalog's (the
+    // route's `_texts`, by item id), else the item's own (an imported Foundry character's items still carry it).
+    reference: [...of("spell").map(i => { const s = i.system;
+      return { name: `${oneLine(i.name, 200)} · Force ${s.force}`, cite: cite(s), text: refText(body, i),
+        line: [spellWord(s.type), `Range ${SPELL_RANGE[s.range] ?? spellWord(s.range)}`, spellWord(s.duration), s.target ? `Target ${plain(s.target, 40)}` : "", s.drainCode ? `Drain ${plain(s.drainCode, 20)}` : ""].filter(Boolean).join(" · ").replace(/\s+/g, " ").slice(0, 300) }; }),
+      ...of("adept_power").map(i => ({ name: `${oneLine(i.name, 200)}${i.system.level ? ` · Level ${i.system.level}` : ""}`, cite: cite(i.system), text: refText(body, i),
+        line: oneLine(i.system.improvedSkill ? `Skill: ${i.system.improvedSkill}` : /^Senses: /.test(i.system.notes ?? "") ? i.system.notes : "", 200) }))]
   };
 }
+/** A spell's or power's description, as plain text (HTML from Foundry is flattened). A power's "Senses: …" note is its
+ *  choice, never its description. */
+function refText(body, i) {
+  const own = i.system.description || (/^Senses: /.test(i.system.notes ?? "") ? "" : i.system.notes);
+  return plain(htmlText(body._texts?.[i._id] || (typeof own === "string" ? own : "")), 4000).replace(/[ﬁﬂ≤≥]/g, (c) => GLYPH_SWAP[c]);
+}
+/** A heading or stats line: one paragraph, bounded, so it stays a few lines in a column (1.12.0 r2). */
+const oneLine = (t, max) => plain(String(t ?? "").replace(/\s+/g, " "), max);
+/** Book text the sheet's fonts can't draw (ligatures from PDF extraction, ≤ ≥), spelled with what they can. */
+const GLYPH_SWAP = { "ﬁ": "fi", "ﬂ": "fl", "≤": "<=", "≥": ">=" };
 
 const SPELL_WORDS = { physical: "Physical", mana: "Mana", touch: "Touch", los: "LOS", limited: "Limited", self: "Self", area: "Area", instant: "Instant", sustained: "Sustained", permanent: "Permanent" };
 const spellWord = (k) => (SPELL_WORDS[k] ? label(`SR2E.Spells.${SPELL_WORDS[k]}`) : plain(k));

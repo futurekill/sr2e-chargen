@@ -3,7 +3,7 @@ import * as L from "../library.mjs";
 import { OPS, cardIds } from "../../shared/creation.mjs";
 import { VEHICLE_OPS, vehicleActor } from "../../shared/vehicle.mjs";
 import { NPC_OPS, NPC_OPTIONAL, npcActor } from "../../shared/npc.mjs";
-import { entryOf } from "../catalog.mjs";
+import { entryOf, bookTexts } from "../catalog.mjs";
 import { toFoundryActor, vehicleToFoundry } from "../../shared/foundry.mjs";
 import { renderSheetPdf, renderStripsPdf, processPortraitJob } from "../sheet/index.mjs";
 import { checkUpload, PortraitError, MAX_UPLOAD, TYPES } from "../portrait/check.mjs";
@@ -127,6 +127,7 @@ export default async function documentRoutes(app) {
     const font = req.query.font ?? (req.session.user.prefs?.readableFont ? "readable" : "standard");   // the user's preference by default
     const portrait = await L.portraitOf(req.ctx, me(req), req.params.id, body);   // the body already fetched (r1 #4, r2 #4)
     body._linked = await L.linkedVehicles(req.ctx.db, me(req), body);   // read now, never stored (PLAN-garage 7)
+    body._texts = bookTexts(app.catalog, body.actor?.items);   // the spells' and powers' descriptions (1.12.0), never stored
     const pdf = await renderSheetPdf(body, { paper: req.query.paper ?? "letter", font, style: req.query.style ?? SHEET_STYLE_KEYS[0], portrait });
     reply.header("content-disposition", `inline; filename="sheet-${document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
     return pdf;

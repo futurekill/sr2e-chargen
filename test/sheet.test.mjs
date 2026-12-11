@@ -21,6 +21,10 @@ function stress() {
   const long = "Supercalifragilisticexpialidocious-Ultra-Heavy-Assault-Cannon-Of-Doom";   // 69 chars, no space
   for (let i = 0; i < 40; i++) a.items.push({ _id: `zz${String(i).padStart(14, "0")}`, name: i % 3 ? `${long} ${i}` : `Ελληνικά καλώδια Tiếng Việt item ${i}`, type: "gear", system: { quantity: 1, citation: { book: "sr2", page: "250" } } });
   for (let i = 0; i < 60; i++) a.items.push({ _id: `zy${String(i).padStart(14, "0")}`, name: `Knowledge: The Complete Underworld History of Seattle Volume ${i}`, type: "skill", system: { category: "knowledge", rating: 3, concentration: { name: "", rating: 0 }, specialization: { name: "", rating: 0 } } });
+  // Spells and powers (1.12.0): a description longer than a column continues in the next column and page.
+  a.items.push({ _id: "zw00000000000001", name: "Spell With The Longest Description", type: "spell", system: { force: 6, type: "mana", range: "los", duration: "sustained", drainCode: "(F/2)+2S", target: "4", category: "manipulation",
+    description: ("<p>Words of the spell, " + long + " &amp; more.</p>").repeat(60) } });
+  for (let i = 0; i < 12; i++) a.items.push({ _id: `zv${String(i).padStart(14, "0")}`, name: `Adept Power ${i}`, type: "adept_power", system: { level: 2, notes: `What power ${i} does, in a sentence or two. `.repeat(4) } });
   return asBody(a, ("A paragraph of notes that goes on. " + long + " ").repeat(120));
 }
 /** One cyberware row with hundreds of module names: taller than a page (code review r1 #3). */
@@ -48,14 +52,16 @@ const recordStrings = (m) => {
     ...m.record.armorGear.flatMap(r => r.cells), ...m.record.gameNotes.flatMap(r => r.cells), ...(m.contacts ?? []).map(c => c.text),
     ...(v ? [v.name, v.handling, v.speed, v.body, v.armor, v.signature, v.pilot, v.notes] : []), ...m.vehicles.slice(1).flat(),
     ...(deck ? [deck.name, deck.mpcp, deck.hardening, deck.memory, deck.storage, deck.load, deck.io, deck.response].map(String) : []),
-    ...Object.values(m.record.slots).flat().map(p => `${p.rating}/${p.core}`), m.notes].map(String).filter(Boolean);
+    ...Object.values(m.record.slots).flat().map(p => `${p.rating}/${p.core}`), m.notes, ...refStrings(m)].map(String).filter(Boolean);
 };
+/** The "Spells and powers" pages (1.12.0): printed when any entry has a description; then every entry, in full. */
+const refStrings = (m) => (m.reference ?? []).some(e => e.text) ? m.reference.flatMap(e => [e.name, [e.line, e.cite].filter(Boolean).join(" · "), e.text]) : [];
 const strings = (m, style = "classic") => layoutOf(style) === "record" ? recordStrings(m) : [m.title,
   ...(layoutOf(style) === "classic" ? [...m.header.flat(), ...m.attributes.flat(), ...m.pools.flat(), m.armor]
     : [m.subtitle.toUpperCase(), ...m.header.filter(([k]) => !["Metatype", "Magic", "Priorities", "Karma Pool"].includes(k)).flat(),
       ...m.attrRow.flatMap(a => [a.abbr, a.value, a.natural]), ...m.stats.flatMap(([k, v]) => [k.toUpperCase(), v]), ...m.priorities.flat()]),
   ...m.attacks.flat(), ...m.skills.map(r => r.slice(0, 3)).flat(),
-  ...m.cyberware.flat(), ...m.gear.flat(), ...m.spells.flat(), ...m.foci.flat(), ...m.powers.flat(), m.notes].map(String).filter(Boolean);
+  ...m.cyberware.flat(), ...m.gear.flat(), ...m.spells.flat(), ...m.foci.flat(), ...m.powers.flat(), m.notes, ...refStrings(m)].map(String).filter(Boolean);
 
 for (const [name, body] of FIXTURES) for (const style of STYLES) for (const paper of Object.keys(PAPER)) for (const font of Object.keys(FONT_SETS)) {
   test(`fit: ${name} · ${style} · ${paper} · ${font}`, async () => {
@@ -166,7 +172,8 @@ test("the Markdown stat block: every string, escaped, tables with the right colu
   for (const [name, body] of FIXTURES) {
     const model = sheetModel(body), md = statBlock(model);
     const unescaped = squash(md.replace(/\\(.)/g, "$1").replace(/`+ ?| ?`+/g, ""));
-    for (const s of strings(model)) assert.ok(unescaped.includes(squash(s)), `${name}: "${s.slice(0, 50)}" missing from the stat block`);
+    const ref = new Set(refStrings(model));   // descriptions print on the sheet only, not in the stat block
+    for (const s of strings(model).filter(x => !ref.has(x))) assert.ok(unescaped.includes(squash(s)), `${name}: "${s.slice(0, 50)}" missing from the stat block`);
     for (const line of md.split("\n").filter(l => l.startsWith("| "))) {
       const cells = line.replace(/\\\|/g, "").split("|").length - 2;
       assert.ok(cells >= 1 && cells <= 4, `${name}: a table row with ${cells} cells: ${line.slice(0, 80)}`);

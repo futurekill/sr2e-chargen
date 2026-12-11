@@ -17,8 +17,8 @@ export function htmlText(html) {
   let text = String(html ?? "").replace(/<\/p\s*>|<br\s*\/?>/gi, "\n"), was;
   do { was = text; text = text.replace(/<[^>]*>/g, ""); } while (text !== was);
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e) => {
-      if (/^#x/i.test(e)) return String.fromCodePoint(parseInt(e.slice(2), 16));
-      if (/^#\d/.test(e) && e !== "#39") return String.fromCodePoint(Number(e.slice(1)));
+      const cp = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : /^#\d/.test(e) && e !== "#39" ? Number(e.slice(1)) : null;
+      if (cp !== null) return cp <= 0x10ffff ? String.fromCodePoint(cp) : "";   // not a character: dropped (1.12.0 r1 #3)
       return ent[e.toLowerCase()] ?? m;
     }).split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
 }

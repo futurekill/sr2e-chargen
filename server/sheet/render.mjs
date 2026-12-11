@@ -465,6 +465,41 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
         if (lines.length) fy = BOTTOM + 1;
       }
     }
+    // "Spells and powers" (1.12.0): what each one does, on pages of their own, in two columns (a short line to read).
+    // An entry keeps its name with its stats line; a long description continues in the next column or page.
+    const ref = model.card ? [] : model.reference ?? [];
+    if (ref.some(e => e.text)) group("Sect", {}, () => {
+      const TS = 9, gap = 10;
+      // Book or imported text may hold a character no face has (an emoji in a Foundry note): it is left out here,
+      // rather than refusing the whole sheet over a description (1.12.0 r1 #2).
+      const printable = (t, weight) => [...t].filter(ch => /\s/.test(ch) || facesFor(font, weight).some(f => f.font.hasGlyphForCodePoint(ch.codePointAt(0)))).join("");
+      let col = 0, cy = 0, colTop = 0, first = true;
+      const start = () => { newPage(); cy = MARGIN + bar(first ? "Spells and powers" : "Spells and powers (continued)", L, MARGIN, CW); colTop = cy; col = 0; first = false; };
+      const nextCol = () => { if (col === 0) { col = 1; cy = colTop; } else start(); };
+      const X = () => (col ? X2 : L);
+      /** Lines drawn as one tagged paragraph in the current column, from cy. */
+      const lines = (type, list, size, weight, color, kind = "text") => {
+        const x0 = X(), y0 = cy, h = list.length * size * LINE;
+        leaf(type, {}, () => list.forEach((ln, i) => draw(ln, x0, y0 + i * size * LINE, size, weight, { x: x0, y: y0, w: colW, h }, kind, null, color)));
+        cy += h;
+      };
+      start();
+      for (const e of ref) {
+        const head = wrap(printable(e.name, 700), BODY, colW, 700), sub = wrap(printable([e.line, e.cite].filter(Boolean).join(" · "), 400), 8, colW, 400).filter(Boolean);
+        let text = e.text ? wrap(printable(e.text, 400), TS, colW, 400) : [];
+        if (cy > colTop && cy + (head.length * BODY + sub.length * 8 + (text.length ? TS : 0)) * LINE + 2 > BOTTOM) nextCol();
+        lines("H3", head, BODY, 700, "#000");
+        if (sub.length) lines("P", sub, 8, 400, MUTED);
+        cy += 2;
+        while (text.length) {
+          const fit = Math.floor((BOTTOM - cy) / (TS * LINE));
+          if (fit < 1) { nextCol(); continue; }
+          lines("P", text.slice(0, fit), TS, 400, "#000");
+          text = text.slice(fit);
+        }
+        cy += gap;
+      }
+    });
     // Footer on every page.
     const pages = page;
     for (let p = 1; p <= pages; p++) {

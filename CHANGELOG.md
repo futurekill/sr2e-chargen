@@ -3,6 +3,15 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.12.0 — 2026-12-11
+
+### Added
+- **The printed sheet explains your spells and adept powers.** A magician's or adept's sheet ends with **Spells and
+  powers** pages: each spell with its Force, type, range, duration, target, drain and page, and each power with its
+  level and choice, then what it does, from the book. Two columns, in the sheet's style, paper and font; long
+  descriptions continue on the next column or page. The table card stays one page and leaves them out. Asked for by
+  the user.
+
 ## 1.11.1 — 2026-12-11
 
 ### Fixed

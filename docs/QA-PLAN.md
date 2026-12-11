@@ -350,3 +350,9 @@ and the key.
 ## Prints are never stale (1.11.1)
 - [ ] Print the sheet and the card, change an attribute or buy armor, print again in the same style and font: the
       new PDF shows the change. The same for Print strips after editing a ticked NPC.
+
+## Spells and powers pages (1.12.0)
+- [ ] A magician with spells and an adept with powers: Print sheet in every style ends with **Spells and powers**, each
+      entry's name with Force or Level, the stats line with its page, and the book's description. A mundane character
+      has no such page. The table card has none.
+- [ ] An imported Foundry character's spells print their own descriptions.
