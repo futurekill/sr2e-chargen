@@ -150,7 +150,13 @@ async function openFirstEntry(p) {
 }
 /** A purchase with choices (ActiveSoft: quantity, rating, skill), started from the shop's search (r1 #7). */
 async function startPurchase(p) {
-  const field = await p.$('input[placeholder^="Ares Predator"]');
+  // The shop's tree first (1.9.0): open a type and a category, so the scan sees its branches and items.
+  for (const label of ["Weapon", "Firearms"]) {
+    await p.evaluate((label) => [...document.querySelectorAll(".tree summary")].find(x => x.querySelector(".label")?.textContent === label)?.click(), label);
+    await settle(p);
+  }
+  if (!(await p.$(".tree details[open] .items li button"))) fail("character resources", "coverage", "the shop tree did not open Weapon ▸ Firearms");
+  const field = await p.$('input[placeholder^="Search by name"]');
   await field.type("ActiveSoft");
   await settle(p);
   await p.evaluate(() => { const li = [...document.querySelectorAll("ul.shop li")].find(l => l.querySelector(".name")?.textContent.trim() === "ActiveSoft"); li?.querySelector("button")?.click(); });

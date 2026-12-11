@@ -326,7 +326,7 @@ and the key.
       category focus, Combat, bonded.
 - [ ] (1.7.1) A Power Focus Force 2 bought at creation: Magic Pool = Sorcery + 2; the Foundry import shows it active.
 
-## Shop tree and Book menu (1.9.0; 1.8.0's menus replaced) — test/shop-categories.test.mjs
+## Shop tree and Book menu (1.9.1; 1.8.0's menus replaced) — test/shop-categories.test.mjs
 - [ ] Resources, empty search: the tree lists each type with its count. Open Weapon → categories with counts; open
       Firearms → its items with Add; Armor opens straight to its items. A branch over 50: Show more.
 - [ ] Type a name: the flat list of matches from every type; clear it: the tree again.

@@ -3,7 +3,10 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## 1.9.0 — 2026-12-10
+## 1.9.1 — 2026-12-10
+
+The v1.9.0 tag was never published: CI's accessibility scan still searched for the shop's old placeholder. 1.9.1
+fixes the scan, which now also opens a branch of the tree.
 
 ### Changed
 - **The Resources shop is a tree, like a Foundry compendium.** Open a type (Weapon 63), then a category (Firearms 32)
