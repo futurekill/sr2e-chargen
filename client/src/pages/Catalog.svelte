@@ -58,6 +58,8 @@
 {#if error}<p class="notice bad" role="alert">{error}</p>{/if}
 
 {#if manifest}
+  <!-- Wide screens: the filters stay beside the list (1.11.0). -->
+  <div class="catalog-layout"><div class="catalog-filters">
   <div class="filters">
     <label class="grow"><span>Search</span><input bind:value={q} oninput={typed} maxlength="64" placeholder="Name or category" type="search"></label>
     <label><span>Kind</span>
@@ -78,7 +80,7 @@
       </label>
     {/each}
   </fieldset>
-
+  </div><div>
   <p class="muted" role="status" aria-live="polite">{busy && !results.length ? "Searching…" : `${total.toLocaleString("en-US")} ${total === 1 ? "entry" : "entries"}`}</p>
   <ul class="list">
     {#each results as e (e.id)}
@@ -105,4 +107,15 @@
   </ul>
   {#if results.length < total}<p><button class="quiet" disabled={busy} onclick={() => search(true)}>{busy ? "Loading…" : `Show more (${(total - results.length).toLocaleString("en-US")} left)`}</button></p>{/if}
   {#if !busy && manifest && total === 0}<p class="muted">Nothing matches. Try fewer words, or switch more books on.</p>{/if}
+  </div></div>
 {/if}
+
+<style>
+  @media (min-width: 64rem) {
+    .catalog-layout { display: grid; grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr); gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
+    .catalog-filters { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+    .catalog-filters :global(.filters) { flex-direction: column; align-items: stretch; }
+    .catalog-filters :global(.filters > *) { flex: none; }
+    .catalog-filters :global(fieldset.books) { flex-direction: column; flex-wrap: nowrap; }
+  }
+</style>

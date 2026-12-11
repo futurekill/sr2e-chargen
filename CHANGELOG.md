@@ -3,6 +3,20 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.11.0 — 2026-12-10
+
+### Changed
+- **Every page fits the screen it is on.** The work pages (the library, the catalog, admin, and every character, NPC
+  and vehicle) now grow with the window up to about 1920 px, like the character editor in 1.10.0. Where a page has
+  independent parts, wide screens put them side by side:
+  - **Library:** characters, NPCs, vehicles and drafts in columns.
+  - **Catalog:** the search, kind and book filters in a sidebar that stays in view beside the list.
+  - **NPC:** attributes, magic, ratings and experience beside skills, gear, notes and export.
+  - **Vehicle:** cargo beside price, notes and export; a **vehicle design** keeps its result (stats, Design Points,
+    price, Save) in a column beside the form.
+  Reading pages (help, what's new, account, sign-in, drafts) keep a readable column; help is a little wider for
+  its screenshots. Phones are unchanged. Asked for by the user.
+
 ## 1.10.0 — 2026-12-10
 
 ### Changed

@@ -65,8 +65,13 @@ dl > div { display: flex; gap: .5rem; justify-content: space-between; border-bot
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .shell:has(.landing) { max-width: 72rem; }
-/* The character editor grows with the window up to 120rem (~1920px); prose keeps its 68ch line (1.10.0). */
-.shell:has(.sheet) { max-width: min(120rem, 100%); padding-inline: clamp(1rem, 2.5vw, 3rem); }
+/* Work pages (library, catalog, admin, every document) grow with the window up to 120rem (~1920px); prose keeps its
+   68ch line. Reading pages keep the narrow column; help is a little wider for its screenshots (1.10.0, 1.11.0). */
+.shell.wide { max-width: min(120rem, 100%); padding-inline: clamp(1rem, 2.5vw, 3rem); }
+.shell.help { max-width: 60rem; }
+/* Two independent halves of a page side by side once each half has room (~36rem): NPC, vehicle, catalog. */
+.cols { display: grid; gap: 0 clamp(1.5rem, 3vw, 3rem); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 76rem) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols { margin-top: 2.25rem; } .cols > * > :first-child { margin-top: 0; } }
 
 /* Skip link: first on the page, visible only when focused (2.4.1). */
 .skip { position: absolute; left: .5rem; top: -4rem; z-index: 10; background: var(--accent); color: var(--on-accent); padding: .6rem .9rem; font-weight: 700; }

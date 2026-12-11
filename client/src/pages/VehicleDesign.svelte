@@ -99,6 +99,8 @@
 {#if tablesError}<p class="notice bad" role="alert">{tablesError}</p>
 {:else if !tables}<p class="muted">Loading the design tables…</p>
 {:else}
+  <!-- Wide screens: the design's result (stats, Design Points, price, Save) stays beside the form (1.11.0). -->
+  <div class="design">
   <div class="summary" aria-live="polite">
     <p><strong>{ch?.name ?? "No chassis"}</strong>{#if pp} · {pp.label ?? pp.name}{/if}</p>
     {#if r?.stats && ch && pp}
@@ -233,12 +235,18 @@
       </div>
     </details>
   {/if}
+  </div>
 {/if}
 </section>
 
 <style>
   .summary { border: 1px solid var(--line); background: var(--surface); padding: .7rem .85rem; margin: 0 0 1rem; }
   .summary p { margin: .2rem 0; }
+  @media (min-width: 76rem) {
+    .design { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
+    .design > :global(*) { grid-column: 1; }
+    .design > .summary { grid-column: 2; grid-row: 1 / span 200; position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+  }
   .problems { color: var(--danger); margin: .3rem 0; padding-left: 1.2rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .6rem 1rem; margin-bottom: 1rem; }
   .grid label, .row label { display: flex; flex-direction: column; gap: .2rem; }

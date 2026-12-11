@@ -111,6 +111,7 @@
 {/if}
 {/if}
 
+<div class="cols"><div>
 <h2>Cargo</h2>
 {#if cargo.length}
   <ul class="list">
@@ -129,6 +130,7 @@
   <button disabled={busy || !pickGear}>Load</button>
 </form>
 
+</div><div>
 <h2>Price</h2>
 <dl>
   {#if designed}<div><dt>Design (Rigger 2 p.114)</dt><dd>{price.unfinished ? "Unfinished" : nuyen(price.vehicle)}</dd></div>
@@ -151,6 +153,7 @@
 <p><a class="button quiet" href={`/api/documents/${server.document.id}/foundry`} download>{body.name} for Foundry</a></p>
 <p class="muted small">In Foundry: create an Actor of type Vehicle, right-click it, choose <strong>Import Data</strong> and pick the file. Its weapons and cargo come with it.</p>
 
+</div></div>
 <details><summary>Delete this vehicle</summary>
   <p class="muted">It goes to the trash (restorable for 30 days). Characters who bought it keep their copy; links to it show as unavailable.</p>
   <button class="danger" disabled={busy} onclick={remove}>Delete</button>

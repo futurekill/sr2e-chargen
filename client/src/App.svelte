@@ -66,7 +66,8 @@
 
 <a class="skip" href="#main">Skip to content</a>
 <p class="sr-only" aria-live="polite">{announce}</p>
-<div class="shell">
+<!-- Work pages grow with the window; reading pages keep a reading column (responsive pass, 1.11.0). -->
+<div class="shell" class:wide={!!user && (docId ? ["character", "vehicle", "npc"].includes(page.kind) : ["/", "/catalog"].includes(route.path) || (route.path === "/admin" && user.role === "admin"))} class:help={route.path.startsWith("/help")}>
   <header class="top">
     <a class="brand" href="/">Hoi, chummer!</a>
     {#if user}

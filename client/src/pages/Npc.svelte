@@ -64,6 +64,7 @@
 {#if error}<p class="notice bad" role="alert" id="doc-error">{error}</p>{/if}
 <p class="sr-only" role="status">{status}</p>
 
+<div class="cols"><div>
 <h2>Attributes</h2>
 <div class="row wrap">
   {#each NPC_ATTRS as a (a)}
@@ -146,6 +147,7 @@
 {/if}
 {#if body.experience?.length}<p class="muted small">Applied: {body.experience.map(x => `${x.years} years (+${x.pct}%, ${x.targets.join(", ")})`).join("; ")}.</p>{/if}
 
+</div><div>
 <h2>Skills</h2>
 {#if skills.length}
   <ul class="list">
@@ -197,6 +199,7 @@
 <p><a class="button quiet" href={`/api/documents/${server.document.id}/foundry`} download>{body.name} for Foundry</a></p>
 <p class="muted small">In Foundry: create an Actor of type NPC, right-click it, choose <strong>Import Data</strong> and pick the file.</p>
 
+</div></div>
 <details><summary>Delete this NPC</summary>
   <p class="muted">It goes to the trash (restorable for 30 days).</p>
   <button class="danger" disabled={busy} onclick={remove}>Delete</button>

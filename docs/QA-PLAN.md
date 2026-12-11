@@ -339,3 +339,10 @@ and the key.
 - [ ] At 2560 px wide: the page fills ~1920 px; Resources shows the shop tree left and the bought table right (the
       table stays in view while scrolling); Edges and Flaws side by side. At 1280 px and on a phone: one column, no
       sideways scrolling.
+
+## Every page at every size (1.11.0)
+- [ ] At 390, 1280 and 2560 px: no page scrolls sideways (library, catalog, account, admin, help, what's new, an NPC,
+      a garage vehicle, a vehicle design, a finished character, sign-in).
+- [ ] At 2560 px: library groups in columns; catalog filters in a sidebar that stays in view; NPC in two columns; a
+      vehicle design's result box stays beside the form while scrolling the modifications. Help, account, what's new
+      and a draft stay a reading column. A missing document and /admin for a non-admin stay narrow.

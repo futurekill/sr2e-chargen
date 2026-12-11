@@ -134,6 +134,7 @@
 {:else if docs.length === 0}
   <p class="muted">Nothing on file yet. Name a character above to start one.</p>
 {:else}
+  <div class="groups">
   {#each groups as g (g.k)}
     <details class="group" open={!closed.has(g.k)} ontoggle={(e) => toggle(g.k, e.currentTarget.open)}>
       <summary><h2>{g.title}</h2><span class="count">· {countOf(g.shown, g.all)}</span></summary>
@@ -146,6 +147,7 @@
       {:else}<p class="muted">Nothing here matches “{filter.trim()}”.</p>{/if}
     </details>
   {/each}
+  </div>
 {/if}
 
 {#if archived.length}
@@ -174,6 +176,10 @@
   .selection { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: .5rem 0; margin-top: .5rem; border-bottom: 1px solid var(--line); align-items: baseline; }
   .filter { max-width: 22rem; margin: 1rem 0 .25rem; }
   .group { margin-top: 1rem; }
+  /* Wide screens: the groups (characters, NPCs, vehicles…) side by side, each a readable list (1.11.0). */
+  /* In the grid, Tab can move focus up a column; keep the focused item clear of the sticky Print strips bar. */
+  .groups :is(summary, :global(a), :global(input), :global(button)) { scroll-margin-top: 6rem; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
   .group > summary { cursor: pointer; display: flex; align-items: baseline; gap: .5rem; padding: .35rem 0; min-height: 2.75rem; }
   .group > summary h2 { display: inline; margin: 0; font-size: 1.15rem; }
   .group > summary .count { color: var(--muted); }

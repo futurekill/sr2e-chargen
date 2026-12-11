@@ -1,22 +1,27 @@
 <script>
   import { get, mutate } from "../lib/api.js";
   import { go } from "../lib/router.svelte.js";
+  import { onDestroy } from "svelte";
   import { page } from "../lib/page.svelte.js";
   import { setBoard } from "../lib/context.svelte.js";
   import Character from "./Character.svelte";
   import Vehicle from "./Vehicle.svelte";
   import Npc from "./Npc.svelte";
   let { id } = $props();
-  page.title = "";   // the previous document's title must not stand while this one loads (r1 #2)
+  page.title = ""; page.kind = "";   // the previous document's title must not stand while this one loads (r1 #2)
   let doc = $state(null), name = $state(""), notes = $state(""), revisions = $state([]), error = $state(""), saved = $state(""), busy = $state(false);
+  let gone = false;   // a load that answers after this page was left must not set the next page's title or width
+  onDestroy(() => { gone = true; });
   let lost = null;   // the save that got no answer (it may or may not have landed)
   const when = (ms) => new Date(ms).toLocaleString();
   const dirty = $derived(doc && (name !== doc.body.name || notes !== doc.body.notes));
 
   async function load() {
     try {
-      doc = await get(`/api/documents/${id}`);
-      page.title = doc.document.name;
+      const got = await get(`/api/documents/${id}`);
+      if (gone) return;
+      doc = got;
+      page.title = doc.document.name; page.kind = doc.document.kind;
       // The board's place by kind; a character page refines it with its step and choices.
       const k = doc.document.kind;
       setBoard({ page: k === "vehicle" ? (doc.body.design ? "workshop" : "vehicle") : k === "npc" ? "npc" : k === "draft" ? "draft" : "character" });
