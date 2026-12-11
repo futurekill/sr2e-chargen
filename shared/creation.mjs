@@ -1266,7 +1266,7 @@ export function validate(body) {
     for (const t of bp.problems) add("priorities", "error", t, 20, "sc");
   }
   if (mtype !== "none" && (points || pr.resources) && spend.forcePoints.remaining > 0)
-    add("resources", "warning", `${spend.forcePoints.remaining} Force Points unspent: only unspent nuyen carries into play.`, 47);
+    add("resources", "warning", `${spend.forcePoints.remaining} Force Point${spend.forcePoints.remaining === 1 ? "" : "s"} unspent: only unspent nuyen carries into play.`, 47);
   if (spend.forcePoints.over) add("resources", "error", `${spend.forcePoints.spent} Force Points spent (spells' Force and foci bonding); ${mtype !== "none" ? `${points ? "The Building Points give" : `Priority ${pr.resources || "—"} gives`} ${spend.forcePoints.total}` : "only magicians receive Force Points"}.`, 46);
   if (pr.attributes) {
     if (spend.attributes.over) add("attributes", "error", `${spend.attributes.spent} Attribute Points spent; Priority ${pr.attributes} gives ${spend.attributes.total}.`, 45);

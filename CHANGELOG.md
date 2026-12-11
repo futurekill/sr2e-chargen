@@ -3,6 +3,11 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## Unreleased
+
+### Fixed
+- One unspent Force Point now reads "1 Force Point unspent", not "1 Force Points".
+
 ## 1.12.1 — 2026-12-11
 
 The v1.12.0 tag was never published: a new test read a locally built catalog that CI doesn't have. 1.12.1 builds it
