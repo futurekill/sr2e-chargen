@@ -60,7 +60,7 @@
 
 <h1>{body.name}</h1>
 <p class="howto"><a href={"/help/npcs"}>How this works</a></p>
-<p class="muted">NPC{#if body.source} · from the book's {body.source.kind}{/if} · revision {server.document.revision}</p>
+<p class="muted">NPC{#if body.source}{" "}· from the book's {body.source.kind}{/if} · revision {server.document.revision}</p>
 {#if error}<p class="notice bad" role="alert" id="doc-error">{error}</p>{/if}
 <p class="sr-only" role="status">{status}</p>
 
@@ -68,7 +68,7 @@
 <h2>Attributes</h2>
 <div class="row wrap">
   {#each NPC_ATTRS as a (a)}
-    <label><span>{TITLE[a]}{#if sys[a].mod} ({sys[a].mod > 0 ? "+" : ""}{sys[a].mod}){/if}</span>
+    <label><span>{TITLE[a]}{#if sys[a].mod}{" "}({sys[a].mod > 0 ? "+" : ""}{sys[a].mod}){/if}</span>
       <input type="number" min="1" max="99" value={sys[a].base} disabled={busy} onchange={(ev) => send([{ op: "setAttribute", attr: a, base: num(ev) }])}></label>
   {/each}
 </div>

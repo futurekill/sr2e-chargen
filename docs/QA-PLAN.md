@@ -357,6 +357,6 @@ and the key.
       has no such page. The table card has none.
 - [ ] An imported Foundry character's spells print their own descriptions.
 
-## Lifestyle in the header (Unreleased)
+## Lifestyle in the header (1.13.0)
 - [ ] Print a character with no lifestyle: the header says **Lifestyle: Street**. Buy High: it says **High**. The same
       on the table card and the stat block.

@@ -52,11 +52,13 @@ export const SECTIONS = [
       { id: "skills", title: "Skills", steps: [
         "Add skills from the book, or your own Knowledge, Language or Build/Repair skills, and set their points.",
         "Add a concentration and a specialization where you want them (SR2 p.70).",
-        "Mark your native language free (Intelligence + 2; SR2 p.74)." ] },
+        "Mark your native language free (Intelligence + 2; SR2 p.74). With a Street lifestyle, one local dialect is free too." ] },
       { id: "resources", title: "Resources", steps: [
         "Search the shop and **Add**: gear, weapons, armor, cyberware, spells, foci, contacts, a lifestyle, vehicles. Set quantity, rating and Force on each row.",
         "Browse like a compendium: open a type (Weapon), then a category (Firearms) to see its items. Or type a name to search everything. With sourcebooks on, the **Book** menu shows one book at a time.",
         "Gear is bought at list price, nothing above Rating 6 (SR2 p.46). Cyberware takes Essence.",
+        "Magicians pay **Force Points** for spells and for bonding foci (SR2 p.47, p.137). A specific spell focus names its spell; a spell category focus names its category (Combat, Detection…). The Rules check warns about Force Points left over: they are lost when you finish.",
+        "Choose a **lifestyle** and the months paid ahead; with none, the character lives on the street (SR2 p.46).",
         "**From your garage**: **buy** a vehicle you built (its whole price) or **link** one (free; the sheet shows it as it stands).",
         "Two contacts are free; a gang, followers and a buddy cost extra (SR2 p.43–44)." ],
         notes: ["A shop row shows its book and page. An entry with special rules the app can't apply yet isn't offered."] },
@@ -92,13 +94,15 @@ export const SECTIONS = [
       { id: "sheet", title: "The sheet", steps: [
         "Choose a **style** (Fohawk, Fohawk ink saver, Classic, Record Sheet, Printout or Dossier), the **paper** (Letter or A4) and the **font**, then **Print sheet**.",
         "The **Record Sheet** is laid out like the core book's Character Record Sheet (p.285–286): the same boxes on two pages, blank lines left for pencil. What doesn't fit a box continues on page 3. Sex, age and description stay blank: write them in. The Cyberdeck box shows the deck as stored, and a program size that changes under a Foundry VR2.0 setting is listed after page 2.",
-        "Nothing is ever cut off: long sections continue on more pages.",
+        "Nothing is ever cut off: long sections continue on more pages. The header names the lifestyle: the one bought, or Street.",
         "A magician or an adept gets **Spells and powers** pages at the end: each spell with its Force, type, range, duration, target and drain, each adept power with its level, and what it does, from the book. The table card leaves them out.",
         "The PDFs are tagged for screen readers: headings, tables with headers, the condition monitors read as boxes marked." ] },
       { id: "card", title: "The table card", steps: [
         "Tick the attacks, skills, cyberware, spells and powers that go on the one-page **card**, then **Print card**. The page says whether it fits and which rows run over." ] },
       { id: "stat-block", title: "The stat block", steps: [
-        "**Stat block (Markdown)** gives the character as text, for a forum post or your notes." ] }
+        "**Stat block (Markdown)** gives the character as text, for a forum post or your notes." ] },
+      { id: "strips", title: "NPC strips", steps: [
+        "In the Library, tick characters and NPCs, then **Print strips**: five to a page. See [NPCs](/help/npcs#strips)." ] }
     ]
   },
   {

@@ -68,7 +68,7 @@
 
 <h1>{body.name}</h1>
 <p class="howto"><a href={designed ? "/help/workshop" : "/help/garage"}>How this works</a></p>
-<p class="muted">{designed ? "Designed vehicle" : "Garage vehicle"} · revision {server.document.revision}{#if server.usedBy?.length} · used by {server.usedBy.map(u => u.bought ? `${u.name} (bought at revision ${u.bought})` : u.name).join(", ")}{/if}</p>
+<p class="muted">{designed ? "Designed vehicle" : "Garage vehicle"} · revision {server.document.revision}{#if server.usedBy?.length}{" "}· used by {server.usedBy.map(u => u.bought ? `${u.name} (bought at revision ${u.bought})` : u.name).join(", ")}{/if}</p>
 {#if error}<p class="notice bad" role="alert" id="doc-error">{error}</p>{/if}
 <p class="sr-only" role="status">{status}</p>
 
@@ -132,7 +132,7 @@
 
 </div><div>
 <h2>Price</h2>
-<dl>
+<dl class="prices">
   {#if designed}<div><dt>Design (Rigger 2 p.114)</dt><dd>{price.unfinished ? "Unfinished" : nuyen(price.vehicle)}</dd></div>
   {:else}<div><dt>Vehicle (p.264)</dt><dd>{price.vehicle ? nuyen(price.vehicle) : "Restricted"}</dd></div>{/if}
   {#if price.points}<div><dt>Firmpoints fitted (p.251)</dt><dd>{nuyen(price.points)}</dd></div>{/if}

@@ -64,6 +64,7 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
 dl > div { display: flex; gap: .5rem; justify-content: space-between; border-bottom: 1px dotted var(--line); }
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+dl.prices dd { white-space: nowrap; }
 .shell:has(.landing) { max-width: 72rem; }
 /* Work pages (library, catalog, admin, every document) grow with the window up to 120rem (~1920px); prose keeps its
    68ch line. Reading pages keep the narrow column; help is a little wider for its screenshots (1.10.0, 1.11.0). */

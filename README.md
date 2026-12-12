@@ -7,7 +7,7 @@ nothing lost in either direction.
 
 Built for a small private group: invite-only accounts, one Docker container on your own server.
 
-> **Status: [v1.12.1](https://github.com/futurekill/sr2e-chargen/releases/latest)** (a signed private image on GHCR;
+> **Status: [v1.13.0](https://github.com/futurekill/sr2e-chargen/releases/latest)** (a signed private image on GHCR;
 > the [CHANGELOG](CHANGELOG.md) lists every release). The tool is **standalone first**: you can make a character for
 > a physical table without Foundry ([docs/ROADMAP.md](docs/ROADMAP.md)). It has: invite-only accounts and a library
 > with revisions; **the catalog** (1,787 entries from the core book and 11 sourcebooks, each with its page
@@ -42,14 +42,14 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <your-github-user> --password-stdin
 Pull by tag (use the latest release's), or better by digest (the release notes print the digest):
 
 ```bash
-docker pull ghcr.io/futurekill/sr2e-chargen:v1.12.1
+docker pull ghcr.io/futurekill/sr2e-chargen:v1.13.0
 ```
 
 Optional, recommended: check the signature before you run it (needs [cosign](https://docs.sigstore.dev/)):
 
 ```bash
 cosign verify ghcr.io/futurekill/sr2e-chargen@sha256:<digest> \
-  --certificate-identity https://github.com/futurekill/sr2e-chargen/.github/workflows/release.yml@refs/tags/v1.12.1 \
+  --certificate-identity https://github.com/futurekill/sr2e-chargen/.github/workflows/release.yml@refs/tags/v1.13.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -74,7 +74,7 @@ Environment variables only. `BASE_URL` is the one you must set.
 ```yaml
 services:
   chargen:
-    image: ghcr.io/futurekill/sr2e-chargen:v1.12.1   # or @sha256:<digest>
+    image: ghcr.io/futurekill/sr2e-chargen:v1.13.0   # or @sha256:<digest>
     restart: unless-stopped
     environment:
       BASE_URL: https://chargen.example.net
@@ -356,7 +356,8 @@ what is left.
 On **Library**, type a street name, keep **Character** as the kind, and **Start**. (A *draft* is a free-text note,
 for ideas.) Every change saves itself and keeps a revision. A deleted character stays under **Deleted** for 30 days,
 where **Restore** brings it back. The Library groups its list by kind (Characters, NPCs, Vehicles, Drafts); click a
-group's heading to close it (its count stays), and type in **Filter** to find one by name.
+group's heading to close it (its count stays), and type in **Filter** to find one by name. Every page fits the screen
+it is on: a phone gets one column, a wide monitor puts lists and forms side by side.
 
 ### The steps
 
@@ -366,23 +367,24 @@ remembers the tab you were on.
 
 1. **Concept**: name, notes, and a portrait: upload a JPEG, PNG or WebP (it is re-encoded and its location data
    removed), or choose one of the premade portraits. **Sourcebooks**: tick the books your table uses (or **All**); the
-   core book is always on. The shops then also list those books' weapons, armor, ammunition, gear and spells — the
-   other parts of each book (metatypes, Edges and Flaws, cyberware, bioware…) come in later versions, and an entry with
-   special rules (a drug, a skillsoft, an item with active effects) isn't offered yet. A book can be turned on at any
-   time; it can be turned off once nothing on the character comes from it. Each shop row shows its book and page.
-   With the Shadowrun Companion on, **Edges and Flaws** appear here too (p.22–35, the GM's optional rule): add them
-   from the list, choose a value where the book allows several, an attribute for Bonus Attribute Point or Exceptional
-   Attribute, and a detail (the skill, substance, phobia…). They must add up to 0. Some change creation: Bonus
-   Attribute Point (+1 per point, 2 points past the racial maximum), Exceptional Attribute (+1 maximum), Bonus Skill
-   Point (skill points), Bonus Force Point (2 Force Points per point, magicians only), Extra Contact (one more free
-   contact); Lightning Reflexes adds Reaction and Will to Live overflow boxes. The rest are played at the table.
-   Cyberpirates' and Rigger 2's Edges and Flaws appear too when their books are on. With Shadowtech on, the shop offers **bioware**:
-   choose the rating and grade (cultured: ×0.75 Body Cost, ×4 price; neural bioware is always cultured already). The
-   Body Index is shown; an Awakened character pays it in Essence too; going over Body is overstress (a warning).
-   Bioware with its own rules (Adrenal Pump, Pain Editor, Orthoskin, Muscle Augmentation…) comes later. Book
-   **cyberware** (Cybertechnology, Street Samurai Catalog…) is offered too, except limbs and implants with their own
-   rules. With the **Street Samurai Catalog** on, every cyberware purchase can be **alpha** (Essence ×0.8, price ×3) or
-   **beta** (×0.6, ×7) (p.98); an accessory inside a cybereye takes the eye's grade.
+   core book is always on. A book can be turned on at any time; it can be turned off once nothing on the character
+   comes from it. The shop then also lists that book's weapons, armor, ammunition, gear, spells, adept powers,
+   cyberware and bioware, each row with its book and page. An entry isn't offered when the app can't apply its rules
+   yet: drugs, skillsofts, some implants (for example Cybertechnology's skillwires and tactical computers), and items
+   the books print with no fixed price.
+   - With the Shadowrun Companion on, **Edges and Flaws** appear here (p.22–35, the GM's optional rule): two lists,
+     each row with its value and what it does, and **Add**. Choose a value where the book allows several, an attribute
+     for Bonus Attribute Point or Exceptional Attribute, and a detail (the skill, substance, phobia…). They must add
+     up to 0. Some change creation: Bonus Attribute Point (+1 per point, 2 points past the racial maximum),
+     Exceptional Attribute (+1 maximum), Bonus Skill Point (skill points), Bonus Force Point (2 Force Points per
+     point, magicians only), Extra Contact (one more free contact); Lightning Reflexes adds Reaction and Will to Live
+     overflow boxes. The rest are played at the table. Cyberpirates' and Rigger 2's appear too when their books are on.
+   - With Shadowtech on, the shop offers **bioware**: choose the rating and grade (cultured: ×0.75 Body Cost, ×4
+     price; neural bioware is always cultured already). The Body Index is shown; an Awakened character pays it in
+     Essence too; going over Body is overstress (a warning).
+   - **Cyberlimbs** and their options are offered, core and Cybertechnology. With the **Street Samurai Catalog** on,
+     every cyberware purchase can be **alpha** (Essence ×0.8, price ×3) or **beta** (×0.6, ×7) (p.98); an accessory
+     inside a cybereye takes the eye's grade.
 2. **Priorities** (p.44): give each of Race, Magic, Attributes, Skills and Resources one letter, A to E, each letter
    once. Picking a letter that is in use swaps the two. With the Shadowrun Companion on you can choose **Sum-to-10**
    instead (p.20): A counts 4, B 3, C 2, D 1, E 0, letters may repeat, and the five add up to at most 10. Or
@@ -405,15 +407,17 @@ remembers the tab you were on.
 6. **Skills** (p.45, p.70, p.74): add skills from the book, or your own Knowledge skills; set points, a concentration
    and a specialization. Mark your native language free (Intelligence + 2) and, with a Street lifestyle, one local
    dialect.
-7. **Resources** (p.46): search the core book's gear, cyberware, spells and foci and **Add**; set quantities,
-   ratings and Force on each row. Browse it as a tree (type ▸ category ▸ items) or search by name; the **Book** menu shows one book.
+7. **Resources** (p.46): find gear, cyberware, spells, foci and the rest, and **Add**; set quantities, ratings and
+   Force on each row. Browse the shop as a tree, like a Foundry compendium (Weapon ▸ Firearms ▸ the items), or type a
+   name to search everything. With sourcebooks on, the **Book** menu shows one book at a time.
    - Gear is bought at list price; nothing above Rating 6.
    - Cyberware takes Essence; cybereye accessories can go **In** the eyes (up to .5 Essence free, p.247).
    - A physical adept buys its powers here too, in power points (its Magic Rating): Improved Ability names one of
      your skills, Improved Physical Senses names its senses (each one is a level). Killing Hands levels can be held
      together (p.126).
-   - Magicians pay Force Points for spells (Force up to 6) and for bonding foci. A spell focus names its spell; a
-     weapon focus names the melee weapon it is bonded to (its price follows the weapon's Reach, p.263).
+   - Magicians pay Force Points for spells (Force up to 6) and for bonding foci. The rules check warns about Force
+     Points left over: they are lost when you finish. A **specific spell focus** names its spell; a **spell category
+     focus** (3 × Force to bond, p.137) names its category. Foci bonded at creation start active (R24). A weapon focus names the melee weapon it is bonded to (its price follows the weapon's Reach, p.263).
    - **Contacts and extras** (p.43–44): two contacts are free, each further one 5,000¥; one may be your **buddy**
      (10,000¥). Add a **gang or tribe** (50,000¥; the server rolls its 2D6 members once) or **followers** (200,000¥;
      name five different archetypes).
@@ -423,7 +427,8 @@ remembers the tab you were on.
    - Metahumans may take an **allergy** in the Metatype step for extra points (p.46).
 8. **Finish** (p.47): when the rules check is clean, finish: unspent Resources become nuyen at 10:1, plus 3D6 ×
    1,000¥ rolled by the server. Creation then closes; name, notes and the table card can still change.
-9. **Table card**: tick what goes on the one-page card for the table.
+9. **Print**: the PDFs, the stat block, the Foundry download, and the rows of the one-page table card (see
+   [Print and share](#print-and-share)).
 
 The house rulings the app follows where the book is unclear are in the repository's `docs/RULINGS.md` (for example:
 a weapon with Concealability above 5 makes a small weapon focus).
@@ -482,11 +487,12 @@ On the **Print** tab, choose the style, paper and font, then:
 - **Print sheet**: the full character sheet as a PDF, in the **Fohawk** (the default), **Fohawk (ink saver)**, **Classic**, **Record Sheet** (the core book's two-page Character
   Record Sheet, p.285–286: the same boxes, blank lines for pencil, the rest on page 3 on), **Printout** (a computer
   printout: mono headings, grey bands) or **Dossier** (a case file: serif headings, double rules) style,
-  on US Letter or A4, in your account's font or the readable font.
+  on US Letter or A4, in your account's font or the readable font. The header names the lifestyle (Street when none
+  was bought). A magician's or adept's sheet ends with **Spells and powers** pages: what each one does, from the book.
 - **Print card**: the one-page table card (tick its rows on the same tab). The page says whether it fits on one page, and which rows run over.
 - **Stat block (Markdown)**: the character as text, for a forum post or your notes.
 
-In the **Library**, tick characters and NPCs (up to 25) and **Print NPC strips** (at the foot of the NPCs group): the core book's NPC strip page
+In the **Library**, tick characters and NPCs (up to 25) and press **Print strips** in the bar above the groups: the core book's NPC strip page
 (p.312), five to a page — Attributes, the condition monitors and a Weapons / Spells / Notes box each; notes that don't
 fit continue after the strips.
 
@@ -522,8 +528,9 @@ sheet has no ware rules). Edit anything — attributes, Reaction modifier, Initi
 totem, Body Index, skills (catalog or your own, e.g. Rumormill), any catalog item from any book. The core p.187 tools:
 - **Experience**: years of experience raise Attributes, Skills or nuyen (+10% per two years up to 10, then per four
   years); a preview shows every value that changes before you apply it.
-- **Threat Rating**: from a Skill Success Table difficulty (p.68) or 1 per 100 of the team's Team Karma. Foundry doesn't
-  roll Threat dice for people: the export's biography says to roll them by hand.
+- **Threat Rating**: from a Skill Success Table difficulty (p.68) or 1 per 100 of the team's Team Karma. An
+  NPC with a Threat Rating exports with **Roll Threat dice** on: Foundry adds the dice to its tests and uses no Dice
+  Pools for it.
 - **Professional Rating** 1–4 with its withdrawal point. Where the book prints a range ("3–4") the page says so.
 
 Download it **for Foundry** and import it into an NPC actor: Foundry prepares it to the numbers the page shows.
@@ -631,7 +638,7 @@ The approved order is in [docs/ROADMAP.md](docs/ROADMAP.md) (standalone first, r
 | 5 | Sourcebooks, alternate methods, Edges and Flaws | done (M5a–M5n) |
 | 6 | Release ([docs/PLAN-release.md](docs/PLAN-release.md)) | done: backups, image scan, SBOM, signed image; first beta v0.1.0-beta.1, 1.0.0 on 2026-11-27 |
 | 7 | Foundry connector (optional) ([docs/PLAN-M7.md](docs/PLAN-M7.md)) | simple form done: Foundry actor JSON both ways |
-| 8 | Later: themes and sheet styles, Vehicle Workshop, NPC builder, social login | site themes, sheet styles Printout, Dossier and Record Sheet, the Garage and Rigger 2 design (Vehicle Workshop parts 1–3, vehicles in play) the NPC builder and NPC strips done; social login parked (invite-only is enough) |
+| 8 | Later: themes and sheet styles, Vehicle Workshop, NPC builder, social login | site themes, sheet styles Printout, Dossier and Record Sheet, the Garage and Rigger 2 design (Vehicle Workshop parts 1–3, vehicles in play), the NPC builder and NPC strips done; social login parked (invite-only is enough) |
 
 Each milestone goes plan → review → build → code review → release.
 

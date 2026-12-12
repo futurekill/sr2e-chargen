@@ -3,7 +3,7 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## Unreleased
+## 1.13.0 — 2026-12-11
 
 ### Added
 - **The printed sheet, the table card and the stat block name the lifestyle** in the header: the one bought, or
@@ -11,6 +11,13 @@ notes come from it.
 
 ### Fixed
 - One unspent Force Point now reads "1 Force Point unspent", not "1 Force Points".
+- Missing spaces before a "·" or a bracket are back: in the footer, the NPC and vehicle lines, the design summary and
+  the attribute modifiers ("chummer!1.13.0· rules").
+- A vehicle's price list no longer breaks an amount across two lines ("1,20 / 0¥").
+
+### Documentation
+- The help and the README match the app again: what each sourcebook adds to the shop, Force Points and spell category
+  foci, the lifestyle, where Print strips is, NPC Threat dice in Foundry. The help's pictures are new.
 
 ## 1.12.1 — 2026-12-11
 

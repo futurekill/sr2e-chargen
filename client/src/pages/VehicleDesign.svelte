@@ -102,9 +102,9 @@
   <!-- Wide screens: the design's result (stats, Design Points, price, Save) stays beside the form (1.11.0). -->
   <div class="design">
   <div class="summary" aria-live="polite">
-    <p><strong>{ch?.name ?? "No chassis"}</strong>{#if pp} · {pp.label ?? pp.name}{/if}</p>
+    <p><strong>{ch?.name ?? "No chassis"}</strong>{#if pp}{" "}· {pp.label ?? pp.name}{/if}</p>
     {#if r?.stats && ch && pp}
-      <p class="small">Handling {fmtH(s.handling)} · Speed {s.stallSpeed != null ? `${s.stallSpeed}/` : ""}{cell(s.speed)} · Accel {cell(s.acceleration)} · Body {cell(s.body)} · Armor {cell(s.armor)} · Sig {cell(s.signature)}{#if r.mountSignature && typeof s.signature === "number"} ({s.signature + r.mountSignature} with missile mounts){/if} · Autonav {cell(s.autonav)} · Pilot {cell(s.pilot)} · Sensor {cell(s.sensor)}</p>
+      <p class="small">Handling {fmtH(s.handling)} · Speed {s.stallSpeed != null ? `${s.stallSpeed}/` : ""}{cell(s.speed)} · Accel {cell(s.acceleration)} · Body {cell(s.body)} · Armor {cell(s.armor)} · Sig {cell(s.signature)}{#if r.mountSignature && typeof s.signature === "number"}{" "}({s.signature + r.mountSignature} with missile mounts){/if} · Autonav {cell(s.autonav)} · Pilot {cell(s.pilot)} · Sensor {cell(s.sensor)}</p>
       {#if r.budgets}<p class="small">Cargo {r.budgets.cfUsed} of {r.budgets.cargo} CF used · Load {r.budgets.loadUsed} of {r.budgets.load} kg used</p>{/if}
     {/if}
     {#if r?.dpLines?.length}<details><summary>Design Points, line by line</summary><!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -112,7 +112,7 @@
       <thead><tr><th scope="col">Item</th><th scope="col">Design Points</th><th scope="col">Page</th></tr></thead><tbody>
       {#each r.dpLines as l, i (i)}<tr><th scope="row">{l.label}</th><td class="n">{l.dp}</td><td class="muted">{l.page ?? ""}</td></tr>{/each}
     </tbody></table></div></details>{/if}
-    <p>Design Points <strong>{r?.dp ?? 0}</strong> · Mark-Up ×{r?.markUp?.total ?? "–"} · Price <strong>{r?.valid ? nuyen(r.price) : "unfinished"}</strong>{#if dirty} · <em>unsaved changes</em>{/if}</p>
+    <p>Design Points <strong>{r?.dp ?? 0}</strong> · Mark-Up ×{r?.markUp?.total ?? "–"} · Price <strong>{r?.valid ? nuyen(r.price) : "unfinished"}</strong>{#if dirty}{" "}· <em>unsaved changes</em>{/if}</p>
     {#if r?.problems?.length}<ul class="problems" aria-label="Why this design isn't finished">{#each r.problems as p, i (i)}<li>{p.msg} <span class="muted">({p.page})</span></li>{/each}</ul>{/if}
     <div class="row"><button type="button" disabled={busy || !dirty} onclick={save}>Save design</button>
       <button type="button" class="quiet" disabled={busy || !dirty} onclick={() => { work = $state.snapshot(body.design.choices); }}>Undo changes</button></div>

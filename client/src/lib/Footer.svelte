@@ -30,7 +30,7 @@
     <a href="/whats-new">What's new</a>
     <a href="/help/getting-started#problems">Report a problem</a>
   </nav>
-  <p class="small muted">Hoi, chummer!{#if about} {about.app}{/if}{#if system} · rules: sr2e-foundryvtt v{system.version}{#if content.length > 1} · {content.length - 1} sourcebook modules{/if}{/if}</p>
+  <p class="small muted">Hoi, chummer!{#if about}{" "}{about.app}{/if}{#if system}{" "}· rules: sr2e-foundryvtt v{system.version}{#if content.length > 1}{" "}· {content.length - 1} sourcebook modules{/if}{/if}</p>
   {#if content?.length > 1}
     <details class="small"><summary>The content this node runs</summary>
       <ul class="plain">{#each content as c (c.id)}<li>{c.name} v{c.version}</li>{/each}</ul>

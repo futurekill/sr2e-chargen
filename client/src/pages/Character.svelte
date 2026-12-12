@@ -492,7 +492,7 @@
         <h3>Buy</h3>
         <label class="grow"><span>Search weapons, armor, gear, ammunition, cyberware, programs</span><input bind:value={playQ} oninput={searchPlay} maxlength="64"></label>
         <ul class="shop">{#each playShop as e (e.id)}<li><span class="name">{e.name}</span><span class="muted small">{TYPE_NAME[e.type] ?? e.type}{e.cost ? ` · list ${nuyen(e.cost)}` : ""} · {bookAbbr(e.book ?? e.listBook)}{e.citation?.page ? ` p.${e.citation.page}` : ""}</span><button type="button" class="quiet" onclick={() => startBuy(e.id)}>Buy…</button></li>{/each}</ul>
-        {#if playShop.length}<p class="muted small" aria-live="polite">Showing {playShop.length} of {playTotal}.{#if playShop.length < playTotal} <button type="button" class="quiet" disabled={playBusy} onclick={morePlay}>Show more</button>{/if}</p>{/if}
+        {#if playShop.length}<p class="muted small" aria-live="polite">Showing {playShop.length} of {playTotal}.{#if playShop.length < playTotal}{" "}<button type="button" class="quiet" disabled={playBusy} onclick={morePlay}>Show more</button>{/if}</p>{/if}
         {#if buying}
           <div class="row adders">
             <strong>{buying.rec.name}</strong>
@@ -697,7 +697,7 @@
                 <details class="qbranch"><summary><span class="label">{label}</span> <span class="muted">{list.length}</span></summary>
                   <ul class="qlist">
                     {#each list as e (e.id)}
-                      <li><span class="qname">{e.name} <strong>{e.quality.value > 0 ? "+" : ""}{e.quality.value}</strong>{#if e.book !== "sc"} <span class="muted small">{bookAbbr(e.book)}</span>{/if}</span>
+                      <li><span class="qname">{e.name} <strong>{e.quality.value > 0 ? "+" : ""}{e.quality.value}</strong>{#if e.book !== "sc"}{" "}<span class="muted small">{bookAbbr(e.book)}</span>{/if}</span>
                         {#if e.quality.about}<span class="muted small qabout">{e.quality.about}</span>{/if}
                         <button type="button" class="quiet" aria-label={`Add ${e.name}`} onclick={() => buy(e.id)}>Add</button></li>
                     {/each}
@@ -987,7 +987,7 @@
             <li class="muted">{shopBusy ? "Searching…" : "Nothing matches."}</li>
           {/each}
         </ul>
-        {#if shop.length}<p class="muted small" aria-live="polite">Showing {shop.length} of {shopTotal}.{#if shop.length < shopTotal} <button type="button" class="quiet" disabled={shopBusy} onclick={moreShop}>Show more</button>{/if}</p>{/if}
+        {#if shop.length}<p class="muted small" aria-live="polite">Showing {shop.length} of {shopTotal}.{#if shop.length < shopTotal}{" "}<button type="button" class="quiet" disabled={shopBusy} onclick={moreShop}>Show more</button>{/if}</p>{/if}
         {/if}
       {/if}
       </div><div class="split-side">

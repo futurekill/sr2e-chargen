@@ -76,7 +76,7 @@
     {#each books as b (b.key)}
       <label class="row" title={b.title}>
         <input class="check" type="checkbox" checked={!off.includes(b.key)} disabled={b.key === CORE} onchange={() => toggle(b.key)}>
-        <span>{b.abbr} <span class="muted">({b.count})</span>{#if b.key === CORE} <span class="muted">— always on</span>{/if}</span>
+        <span>{b.abbr} <span class="muted">({b.count})</span>{#if b.key === CORE}{" "}<span class="muted">— always on</span>{/if}</span>
       </label>
     {/each}
   </fieldset>
