@@ -31,7 +31,7 @@ export const SECTIONS = [
   },
   {
     id: "building-a-character", title: "Building a character",
-    intro: "A character is built the core book's way, one step at a time (SR2 p.40–47). Each step is a **tab**; a number on a tab counts what is left there (red when something breaks a rule). The **Rules check** beside the tabs lists every problem with its page; select one to open its tab.",
+    intro: "A character is built the core book's way, one step at a time (SR2 p.40–47). Each step is a **tab**; a number on a tab counts what is left there (red when something breaks a rule). The **Rules check** beside the tabs lists every problem with its page; select one to open its tab. On a phone it is a bar at the foot of the screen: tap it to open it. **Next**, at the end of a step, opens the one after it.",
     shots: [{ file: "steps.webp", alt: "A character's step tabs, Concept to Print, with counts on the steps that still need work, and the Rules check panel beside them listing budgets and problems.", part: "concept" }],
     parts: [
       { id: "concept", title: "Concept", steps: [
@@ -39,7 +39,7 @@ export const SECTIONS = [
         "Tick the **Sourcebooks** your table uses (or **All**). The core book is always on. A book can be turned off once nothing on the character comes from it.",
         "With the Shadowrun Companion on, **Edges and Flaws** appear here; they must add up to 0. Open the Edges or Flaws list to see what each one does, and **Add** it." ] },
       { id: "priorities", title: "Priorities", steps: [
-        "Give Race, Magic, Attributes, Skills and Resources one letter each, A to E (SR2 p.44). Picking a letter already in use swaps the two.",
+        "Give Race, Magic, Attributes, Skills and Resources one letter each, A to E (SR2 p.44); each cell shows what that letter buys. Picking a letter already in use swaps the two.",
         "With the Companion on you can use **Sum-to-10** or **Point-based** creation instead (Companion p.20–21)." ] },
       { id: "metatype", title: "Metatype", steps: [
         "Choose human, dwarf, elf, ork or troll. A metahuman needs Race A, or C with the GM's More Metahumans option (SR2 p.46).",
@@ -55,6 +55,7 @@ export const SECTIONS = [
         "Mark your native language free (Intelligence + 2; SR2 p.74). With a Street lifestyle, one local dialect is free too." ] },
       { id: "resources", title: "Resources", steps: [
         "Search the shop and **Add**: gear, weapons, armor, cyberware, spells, foci, contacts, a lifestyle, vehicles. Set quantity, rating and Force on each row.",
+        "Removed something by mistake (an item, a skill, an Edge or a Flaw)? **Undo**, at the top of the Rules check, brings it back with its choices, until your next change.",
         "Browse like a compendium: open a type (Weapon), then a category (Firearms) to see its items. Or type a name to search everything. With sourcebooks on, the **Book** menu shows one book at a time.",
         "Gear is bought at list price, nothing above Rating 6 (SR2 p.46). Cyberware takes Essence.",
         "Magicians pay **Force Points** for spells and for bonding foci (SR2 p.47, p.137). A specific spell focus names its spell; a spell category focus names its category (Combat, Detection…). The Rules check warns about Force Points left over: they are lost when you finish.",

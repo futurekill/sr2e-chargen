@@ -3,6 +3,23 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.14.0 — 2026-12-11
+
+### Added
+- **Undo for a removal.** Removing an item, spell, skill, Edge, Flaw or vehicle during creation shows "Removed …"
+  with **Undo** at the top of the Rules check. It brings back the item with its choices, and anything that went with it
+  (a cybereye's accessories). It is offered until the next change.
+- **The Rules check stays in view on a phone:** a bar at the foot of the screen shows your points, nuyen and how many
+  things are open; tap it to open the whole check. It was below the step, up to several screens down.
+- **Each creation step ends with a Next button,** and the Finish step lists what is still open.
+
+### Changed
+- **Metatype** shows each metatype's attribute modifiers beside its name.
+- **Priorities** shows what each letter buys in its own cell, instead of a separate list under the table; Resources
+  shows the nuyen and the Force Points.
+- **Resources** explains only the points this character has: a mundane no longer reads about foci and powers.
+- A finished character's tabs are in two groups: Karma, Nuyen, Condition and Print, then the creation steps.
+
 ## 1.13.0 — 2026-12-11
 
 ### Added

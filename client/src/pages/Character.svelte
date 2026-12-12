@@ -9,13 +9,13 @@
    * reducer (a fast screen), then sent to the server, whose answer replaces the local copy. Changes go out one at a
    * time, in order, each on top of the revision the previous answer gave.
    */
-  import { untrack, onDestroy } from "svelte";
+  import { untrack, onDestroy, tick } from "svelte";
   import ShopTree from "../lib/ShopTree.svelte";
   import { get, mutate, upload } from "../lib/api.js";
   import { derive, injuryPenalty } from "../../../shared/derive.mjs";
   import { fresh } from "../lib/fresh.js";
   import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
-  import { applyOp, validate, karmaOptions, undoable, surgeryPreview, booksOf, priorityTable, freeContacts, withRacial, formMod, edgeMax, PLAY_GEAR, cardIds, cardEligible, CARD_TYPES, CATEGORIES, CATEGORY_NAMES, LETTERS, METATYPES, MAGIC_TYPES, MAGIC_NAMES, TRADITIONS, ATTRIBUTES, ATTR_NAMES, CUSTOM_SKILL_CATEGORIES, totemNames } from "../../../shared/creation.mjs";
+  import { applyOp, validate, karmaOptions, undoable, surgeryPreview, booksOf, priorityTable, freeContacts, withRacial, formMod, edgeMax, PLAY_GEAR, cardIds, cardEligible, magicAllowed, metatypeAllowed, CARD_TYPES, CATEGORIES, CATEGORY_NAMES, LETTERS, METATYPES, MAGIC_TYPES, MAGIC_NAMES, TRADITIONS, ATTRIBUTES, ATTR_NAMES, CUSTOM_SKILL_CATEGORIES, totemNames } from "../../../shared/creation.mjs";
   import { TABLES, racialProfile, metavariantNotes, metavariantFrom, ONI_SOURCE, qualityEffects, BP_NUYEN_TIERS } from "../../../shared/rules.mjs";
   import { BUYABLE, choiceSpec, defaultChoices, project, price, essenceOf, isCybereye, smallWeapon, limbTypeOf, pricedItems, bodyCostOf } from "../../../shared/purchase.mjs";
   import { saleQuoteOf, streetPrice, ratedStreetIndex, FENCE_STEPS, woundLevel, fenceValue } from "../../../shared/rules.mjs";
@@ -255,6 +255,19 @@
     if (!gone) change({ op: "addSkill", catalogId: id });   // not after the page closed (review M2b #5)
   }
   const nuyen = (n) => `${Number(n ?? 0).toLocaleString("en-US")}¥`;
+  const compact = (n) => (n >= 1e6 ? `${n / 1e6}M¥` : n >= 1000 ? `${n / 1000}k¥` : `${n}¥`);
+  /** What a priority letter buys, for its table cell and its spoken name. */
+  function buys(c, l) {
+    const row = priorityTable(sys)[l], shifter = sys.race === "shapeshifter", more = opts.moreMetahumans;
+    if (c === "race") return shifter ? (l === "A" ? ["Shifter", "the shapeshifter"] : ["—", "nothing"]) : metatypeAllowed(l, "elf", more) ? ["Any", "any metatype"] : ["Human", "human"];
+    if (c === "magic") {
+      const type = magicAllowed(l, sys.race, more)[0];
+      return type ? [type === "full_magician" ? "Magician" : "Adept", MAGIC_NAMES[type]] : ["—", "no magic"];
+    }
+    if (row[c] == null) return ["—", "nothing"];
+    return c === "resources" ? [compact(row[c]), `${nuyen(row[c])}, ${row.forcePoints} Force Points`, `${row.forcePoints} FP`] : [row[c], `${row[c]} points`];
+  }
+  const modsOf = (race) => Object.entries(racialProfile({ race }, TABLES).mods).filter(([, v]) => v).map(([a, v]) => `${ATTR_NAMES[a]} ${sign(v)}`).join(", ");
   const sign = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "");
 
   /**
@@ -267,14 +280,15 @@
   // The board fits the open step, the metatype and the choices made (docs/PLAN-help-footer.md 3).
   $effect(() => { setBoard({ page: "character", step: tab, race: sys.race ?? "", choices: characterChoices(body, derived.essence) }); });
   onDestroy(() => { gone = true; });
-  function change(op) {
+  function change(op, removed = "") {
     if (recovering) return;   // nothing new on top of a copy that's about to be replaced (review r2)
     try { body = applyOp(body, op, lookup, { saleMode, catalogBooks }); } catch (err) { error = err.message; flagFocused("doc-error"); return; }
     error = ""; clearFlags(); savedNote = ""; sending++;
-    const mine = epoch;
+    const mine = epoch, from = tab;
     queue = queue.then(async () => {
       if (mine === epoch) {
-        try { server = await mutate("POST", `/api/documents/${server.document.id}/ops`, { revision: server.document.revision, ops: [op] }); }
+        const revision = server.document.revision;
+        try { server = await mutate("POST", `/api/documents/${server.document.id}/ops`, { revision, ops: [op] }); if (removed) undoTo = { name: removed, revision, id: op.itemId ?? op.vehicleId, tab: from }; }
         catch (err) {
           epoch++; recovering = true;
           if (/how selling works/.test(err.message ?? "")) loadRules();   // the GM switched the sale mode
@@ -284,8 +298,32 @@
           body = server.body; recovering = false;
         }
       }
-      if (--sending === 0) { body = server.body; if (!error) savedNote = "Saved."; }   // the server's copy wins once nothing else is on its way
+      if (--sending === 0) { body = server.body; if (!error) savedNote = removed ? `Removed ${removed}. Undo is in the Rules check.` : "Saved."; }   // the server's copy wins once nothing else is on its way
     });
+  }
+  // Undo a removal: the revision before it is made current again, so the item's choices and anything that went with it
+  // come back. Offered only while nothing was saved after it.
+  let undoTo = $state(null);
+  const undoNow = $derived(undoTo && !finished && !sending && server.document.revision === undoTo.revision + 1 ? undoTo : null);
+  async function undoRemove() {
+    const { name, revision, id, tab: from } = undoNow, url = `/api/documents/${server.document.id}`;
+    error = ""; savedNote = ""; recovering = true;
+    await (queue = queue.then(async () => {
+      try {
+        // The old revision is read first: once the restore lands, nothing more is needed to show it.
+        const old = await get(`${url}/revisions/${revision}`);
+        const { document } = await mutate("POST", `${url}/revisions/${revision}/restore`, { revision: server.document.revision });
+        server = { document, body: old.body }; savedNote = `${name} is back.`; undoTo = null;
+      } catch (err) {
+        error = err.message;
+        try { server = await get(url); } catch { /* keep the last answer */ }
+      }
+      body = server.body; recovering = false;   // after an error Undo stays, unless the server moved on
+    }));
+    if (gone) return;
+    pick(from);   // the tab it was removed on
+    await tick();
+    document.querySelector(`tr[data-item="${id}"] button[aria-label^="Remove "]`)?.focus();
   }
   /** An op only the server can apply (it rolls dice: a gang's members, the finish): no local copy first. */
   function send(op) {
@@ -314,7 +352,10 @@
   const contactPrice = (x) => ({ buddy: "10,000¥", gang: "50,000¥", follower: "200,000¥" })[x.r.choices.kind ?? x.r.snapshot.contactType] ?? (plainContacts.indexOf(x.id) < freeContacts(sys) + qualityEffects(body.actor.items).extraContacts ? "free" : "5,000¥");
   // The steps as tabs (one panel at a time; the Rules check stays beside them). The open tab is remembered per
   // character for this browser tab (sessionStorage): the address's fragment is reserved for one-time link secrets.
-  const tabs = $derived(finished ? [["karma", "Karma"], ["nuyen", "Nuyen"], ["condition", "Condition"], ...STEPS] : STEPS);
+  // A finished character: what is used in play first, then the creation steps as their own group.
+  const tabs = $derived(finished ? [["karma", "Karma"], ["nuyen", "Nuyen"], ["condition", "Condition"], STEPS.at(-1), ...STEPS.slice(0, -1)] : STEPS);
+  const nextStep = $derived(finished ? null : STEPS[STEPS.findIndex(([id]) => id === tab) + 1]);
+  let checkOpen = $state(false);   // the Rules check on a phone: a bar at the foot of the screen that opens
   // Condition (docs/PLAN-M4c.md): wounds, ammunition and surgery after creation.
   const cm = $derived(sys.conditionMonitor ?? { physical: { value: 0 }, stun: { value: 0 }, overflow: 0 });
   let hurtTrack = $state("physical"), hurtBoxes = $state(1), ammoUse = $state({}), surgery = $state({});
@@ -339,6 +380,15 @@
     ev.preventDefault();
     pick(ids[(to + ids.length) % ids.length], true);
   }
+  /** The phone bar's one line: the budgets and what is open. */
+  const brief = $derived.by(() => {
+    if (finished) return `Good Karma ${sys.karma?.current ?? 0} · ${nuyen(sys.nuyen ?? 0)} · Essence ${check.essence}`;
+    const b = check.budgets, of = (x, ok) => `${x.spent}/${ok ? x.total : "—"}`, open = check.problems.filter(p => p.severity !== "warning").length;
+    const points = b.buildingPoints ? [`Building Points ${of(b.buildingPoints, true)}`] : [`Attributes ${of(b.attributes, pr.attributes)}`, `Skills ${of(b.skills, pr.skills)}`];
+    if (sys.magic.type === "physical_adept") points.push(`Power ${of(b.powerPoints ?? { spent: 0, total: 0 }, true)}`);
+    if (sys.magic.type !== "none") points.push(`Force ${of(b.forcePoints, true)}`);
+    return [...points, `${nuyen(b.resources.spent)}/${pr.resources || b.buildingPoints ? nuyen(b.resources.total) : "—"}`, open ? `${open} open` : "ready to finish"].join(" · ");
+  });
   /** Each tab's open problems (errors and to-dos), so the bar shows where work is left. */
   const tabProblems = $derived(Object.fromEntries(tabs.map(([id]) => {
     const own = check.problems.filter(p => p.severity !== "warning" && (TAB_OF[p.step] ?? p.step) === id);
@@ -418,6 +468,14 @@
   let notesInput = $state(start.body.notes);
 </script>
 
+{#snippet problemList(list)}
+  <ul class="problems">
+    {#each list as p, i (i)}
+      <li class={p.severity}><button type="button" class="plain" onclick={() => { checkOpen = false; pick(TAB_OF[p.step] ?? p.step, true); }} aria-label={`${p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}: open the ${p.step} step`}>{p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}</button> {p.text} <span class="cite">{p.cite.book === "sr2" ? "SR2" : bookAbbr(p.cite.book)} p.{p.cite.page}</span></li>
+    {/each}
+  </ul>
+{/snippet}
+
 <div class="sheet" inert={recovering} aria-busy={recovering}>
   <div class="steps">
     <header>
@@ -426,6 +484,7 @@
       <p class="muted">character · revision {server.document.revision} · {sending ? "saving…" : "saved"}{finished ? " · finished" : ""}</p>
       <div class="tabs" role="tablist" aria-label="Character steps" tabindex="-1" onkeydown={tabKey}>
         {#each tabs as [id, title] (id)}
+          {#if finished && id === "concept"}<span class="group" aria-hidden="true">Creation</span>{/if}
           <button type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`step-${id}`} tabindex={tab === id ? 0 : -1}
             onclick={() => pick(id)}>{title}{#if tabProblems[id]?.count}<span class="count" class:error={tabProblems[id].error} aria-label={`${tabProblems[id].count} open`}>{tabProblems[id].count}</span>{/if}</button>
         {/each}
@@ -713,10 +772,10 @@
               <tbody>
                 {#each qualitiesBought as x (x.id)}
                   {@const about = qualityList.find(e => e.uuid && e.uuid === x.r.source)?.quality.about}
-                  <tr><th scope="row">{x.r.name}<br><span class="muted small">{bookAbbr(x.r.snapshot.citation?.book ?? "sc")} p.{x.r.snapshot.citation?.page}</span>{#if about}<br><span class="muted small qabout">{about}</span>{/if}</th>
+                  <tr data-item={x.id}><th scope="row">{x.r.name}<br><span class="muted small">{bookAbbr(x.r.snapshot.citation?.book ?? "sc")} p.{x.r.snapshot.citation?.page}</span>{#if about}<br><span class="muted small qabout">{about}</span>{/if}</th>
                     <td class="choices">{@render choiceControls(x)}</td>
                     <td class="price">{(x.item?.system.pointValue ?? 0) > 0 ? "+" : ""}{x.item?.system.pointValue ?? 0}</td>
-                    <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.r.name}`} onclick={() => change({ op: "removeItem", itemId: x.id })}>✕</button></td></tr>
+                    <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.r.name}`} onclick={() => change({ op: "removeItem", itemId: x.id }, x.r.name)}>✕</button></td></tr>
                 {/each}
               </tbody>
             </table></div>
@@ -787,8 +846,9 @@
             <tr>
               <th scope="row">{CATEGORY_NAMES[c]}</th>
               {#each LETTERS as l}
-                <td><input type="radio" class="check" name={`prio-${c}`} aria-label={`${CATEGORY_NAMES[c]} ${l}`} checked={pr[c] === l} disabled={finished}
-                  onchange={() => change({ op: "setPriority", category: c, letter: l })}></td>
+                {@const [short, long, extra] = buys(c, l)}
+                <td><label class="prio"><input type="radio" class="check" name={`prio-${c}`} aria-label={`${CATEGORY_NAMES[c]} ${l}: ${long}`} checked={pr[c] === l} disabled={finished}
+                  onchange={() => change({ op: "setPriority", category: c, letter: l })}><span>{short}{#if extra}<br>{extra}{/if}</span></label></td>
               {/each}
             </tr>
           {/each}
@@ -797,21 +857,16 @@
       <label class="row inline"><input type="checkbox" class="check" checked={opts.moreMetahumans} disabled={finished}
         onchange={(ev) => change({ op: "setOption", key: "moreMetahumans", value: ev.currentTarget.checked })}>
         <span>Optional rule: More Metahumans (metahumans at Race C; magic at A or B for everyone) <span class="cite">SR2 p.46</span></span></label>
+      {#if sys.race === "human" && !opts.moreMetahumans}<p class="muted small">The Magic row is for a human. A metahuman is a magician at B and an adept at C. <span class="cite">SR2 p.45</span></p>{/if}
       {#if sys.race === "shapeshifter"}<p class="muted">A shapeshifter uses its own table: Race A buys the shapeshifter; Magic B a magician, C an adept. <span class="cite">Companion p.36</span></p>{/if}
-      <dl class="table-rows">
-        {#each LETTERS as l}
-          {@const row = priorityTable(sys)[l]}
-          <div><dt>{l}</dt><dd>{row.race === "shapeshifter" ? "Race: the shapeshifter (nothing else)" : `${row.attributes} attribute pts · ${row.skills} skill pts · ${nuyen(row.resources)}`}</dd></div>
-        {/each}
-      </dl>
       {/if}
     </div>
 
     <div id="step-metatype" role="tabpanel" aria-labelledby="tab-metatype" hidden={tab !== "metatype"}>
       <h2>Metatype</h2>
-      <div class="row" role="radiogroup" aria-label="Metatype">
+      <div role="radiogroup" aria-label="Metatype">
         {#each METATYPES as m}
-          <label class="row inline"><input type="radio" class="check" name="metatype" checked={sys.race === m} disabled={finished} onchange={() => change({ op: "setMetatype", race: m })}><span>{m[0].toUpperCase() + m.slice(1)}</span></label>
+          <label class="row inline variant"><input type="radio" class="check" name="metatype" checked={sys.race === m} disabled={finished} onchange={() => change({ op: "setMetatype", race: m })}><span><strong>{m[0].toUpperCase() + m.slice(1)}</strong> <span class="muted small">{modsOf(m) || "no modifiers"}</span></span></label>
         {/each}
       </div>
       {#if booksOf(body).includes("sc") && species.length}
@@ -825,7 +880,7 @@
           </div>
         </fieldset>
       {/if}
-      <p class="muted">A metahuman needs Priority A in Race{opts.moreMetahumans ? " (C or better with More Metahumans)" : ""}. <span class="cite">SR2 p.44</span></p>
+      <p class="muted">{#if sys.race !== "shapeshifter"}Each attribute's maximum is 6 plus the modifier shown here{booksOf(body).includes("sc") ? "; a metavariant keeps its base metatype's maximums" : ""}.{" "}{/if}A metahuman needs Priority A in Race{opts.moreMetahumans ? " (C or better with More Metahumans)" : ""}. <span class="cite">SR2 p.44</span></p>
       {#if booksOf(body).includes("sc") && sys.race !== "human" && variants.some(e => e.system.raceKey === sys.race)}
         <fieldset class="stack"><legend>Metavariant (Shadowrun Companion)</legend>
           <p class="muted">Variants use the base metatype's priority and maximums, with their own modifiers. Other metahumans treat them as freaks: a Hostile reaction in first social contacts. <span class="cite">Companion p.39</span></p>
@@ -940,7 +995,7 @@
             {#each skills as item (item._id)}
               {@const c = choicesOf(item)}
               {@const s = item.system}
-              <tr>
+              <tr data-item={item._id}>
                 <th scope="row">{item.name} <strong class="rating">{s.rating}</strong><br><span class="muted small">{SKILL_CATEGORY[s.category] ?? s.category}{s.isMagical ? " · magical" : ""}{#if s.concentration.name}{` · ${s.concentration.name} ${s.concentration.rating}`}{/if}{#if s.specialization.name}{` · ${s.specialization.name} ${s.specialization.rating}`}{/if}</span></th>
                 <td>
                   {#if s.category === "language"}
@@ -957,7 +1012,7 @@
                   onchange={(ev) => skillChange(item, { concentration: ev.currentTarget.value, specialization: ev.currentTarget.value.trim() ? c.specialization : "" })}></td>
                 <td><input value={c.specialization} maxlength="60" aria-label={`${item.name} specialization`} disabled={finished || !c.concentration}
                   onchange={(ev) => skillChange(item, { specialization: ev.currentTarget.value })}></td>
-                <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${item.name}`} onclick={() => change({ op: "removeSkill", itemId: item._id })}>✕</button></td>
+                <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${item.name}`} onclick={() => change({ op: "removeSkill", itemId: item._id }, item.name)}>✕</button></td>
               </tr>
             {/each}
           </tbody>
@@ -969,7 +1024,9 @@
 
     <div id="step-resources" role="tabpanel" aria-labelledby="tab-resources" hidden={tab !== "resources"}>
       <h2>Resources</h2>
-      <p class="muted">Spend your nuyen on gear at list price; magicians (adepts too) spend Force Points on bonding foci, and full magicians on spells (Force up to 6); a physical adept uses only a weapon focus, and buys its powers here with power points (its Magic Rating). No starting gear above Rating 6. Cybereyes take up to .5 Essence of accessories for free. <span class="cite">SR2 p.46, p.124–126, p.137, p.247</span></p>
+      <p class="muted">Spend your nuyen on gear at list price, nothing above Rating 6. Cybereyes take up to .5 Essence of accessories for free. <span class="cite">SR2 p.46, p.247</span></p>
+      {#if sys.magic.type === "full_magician"}<p class="muted">Force Points buy spells (Force up to 6) and bond foci. <span class="cite">SR2 p.46, p.137</span></p>
+      {:else if sys.magic.type === "physical_adept"}<p class="muted">Power points (your Magic Rating) buy your powers here. Force Points bond a weapon focus, the only focus an adept uses. <span class="cite">SR2 p.124–126, p.137</span></p>{/if}
       <!-- Wide screens: the shop and what is bought side by side (1.10.0). -->
       <div class="split" class:done={finished}><div class="split-main">
       {#if !finished}
@@ -996,12 +1053,12 @@
           <thead><tr><th scope="col">Item</th><th scope="col">Choices</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
           <tbody>
             {#each bought as x (x.id)}
-              <tr>
+              <tr data-item={x.id}>
                 <th scope="row">{x.r.name}<br><span class="muted small">{TYPE_NAME[x.r.type]}{x.essence != null ? ` · Essence ${x.essence}` : ""}{x.r.type === "bioware" ? ` · Body Cost ${bioCost(x.id)}` : ""}{x.r.choices.in ? " · in cybereyes" : ""}{x.r.pairedTo ? ` · with ${body.creation.items[x.r.pairedTo]?.name ?? "its implant"}` : ""}</span></th>
                 <td class="choices">{#if !x.r.pairedTo}{@render choiceControls(x)}{/if}
                 </td>
                 <td class="price">{x.r.type === "contact" ? contactPrice(x) : x.r.type === "adept_power" ? `${check.budgets?.powerPoints?.costs[x.id] ?? "—"} PP` : x.r.type === "spell" ? `${x.r.choices.force} FP` : nuyen(x.price)}{#if x.r.choices.in}<br><span class="muted small">in the eyes' price</span>{/if}</td>
-                <td>{#if !x.r.pairedTo}<button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.r.name}`} onclick={() => change({ op: "removeItem", itemId: x.id })}>✕</button>{/if}</td>
+                <td>{#if !x.r.pairedTo}<button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.r.name}`} onclick={() => change({ op: "removeItem", itemId: x.id }, x.r.name)}>✕</button>{/if}</td>
               </tr>
             {/each}
           </tbody>
@@ -1016,8 +1073,8 @@
           <thead><tr><th scope="col">Vehicle</th><th scope="col">Handling · Speed · Body · Armor</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
           <tbody>
             {#each vehicles as x (x.id)}
-              <tr><th scope="row">{x.v.name}</th><td>{x.v.system.handling} · {x.v.system.speed} · {x.v.system.body} · {x.v.system.armor}</td><td class="price">{nuyen(x.cost)}</td>
-                <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.v.name}`} onclick={() => change({ op: "removeVehicle", vehicleId: x.id })}>✕</button></td></tr>
+              <tr data-item={x.id}><th scope="row">{x.v.name}</th><td>{x.v.system.handling} · {x.v.system.speed} · {x.v.system.body} · {x.v.system.armor}</td><td class="price">{nuyen(x.cost)}</td>
+                <td><button type="button" class="quiet" disabled={finished} aria-label={`Remove ${x.v.name}`} onclick={() => change({ op: "removeVehicle", vehicleId: x.id }, x.v.name)}>✕</button></td></tr>
             {/each}
           </tbody>
         </table></div>
@@ -1059,7 +1116,8 @@
       {:else if finished}
         <p>Finished. {nuyen(body.creation.finished.leftover)} unspent became {nuyen(Math.floor(body.creation.finished.leftover / 10))}, plus 3D6 = {body.creation.finished.roll} × 1,000¥: <strong>{nuyen(body.creation.finished.nuyen)}</strong> to start with. Karma Pool {body.creation.finished.karmaPool}. Name and notes can still change. <span class="cite">SR2 p.47</span></p>
       {:else if !check.finishable}
-        <p class="muted">Finishing needs a clean rules check: no error and no to-do left.</p>
+        <p class="muted">Finishing needs a clean rules check. Still open:</p>
+        {@render problemList(check.problems.filter(p => p.severity !== "warning"))}
       {:else if !confirmFinish}
         <p class="muted">{nuyen(Math.max(0, check.budgets.resources.remaining))} unspent becomes {nuyen(Math.floor(Math.max(0, check.budgets.resources.remaining) / 10))} (10:1), plus 3D6 × 1,000¥ rolled by the server. Creation then closes. <span class="cite">SR2 p.47</span></p>
         <button type="button" onclick={() => { confirmFinish = true; }}>Finish this character</button>
@@ -1108,9 +1166,13 @@
       </p>
     </div>
 
+    {#if nextStep}<p class="next"><button type="button" class="quiet" onclick={() => pick(nextStep[0], true)}>Next: {nextStep[1]}</button></p>{/if}
   </div>
 
-  <aside class="panel" aria-label="Rules check">
+  <aside class="panel" class:open={checkOpen} aria-label="Rules check">
+    {#if undoNow}<p class="undo"><span>Removed {undoNow.name}.</span> <button type="button" class="quiet" onclick={undoRemove}>Undo</button></p>{/if}
+    <button type="button" class="plain brief" aria-expanded={checkOpen} aria-controls="rules-body" onclick={() => { checkOpen = !checkOpen; }}><span>{checkOpen ? "Close the rules check" : brief}</span><span aria-hidden="true">{checkOpen ? "▾" : "▴"}</span></button>
+    <div id="rules-body">
     <h2>Rules check</h2>
     <dl>
       {#if finished}
@@ -1142,18 +1204,29 @@
     {:else if check.problems.length === 0}
       <p class="good">No problems: ready to finish (the Finish step).</p>
     {:else}
-      <ul class="problems">
-        {#each check.problems as p, i (i)}
-          <li class={p.severity}><button type="button" class="plain" onclick={() => pick(TAB_OF[p.step] ?? p.step, true)} aria-label={`${p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}: open the ${p.step} step`}>{p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}</button> {p.text} <span class="cite">{p.cite.book === "sr2" ? "SR2" : bookAbbr(p.cite.book)} p.{p.cite.page}</span></li>
-        {/each}
-      </ul>
+      {@render problemList(check.problems)}
     {/if}
+    </div>
   </aside>
 </div>
 
 <style>
-  .sheet { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 60rem) { .sheet { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; } .panel { position: sticky; top: 1rem; } }
+  /* One column: the Rules check is a bar that stays at the foot of the screen; a tap opens it. (Not a grid: a sticky
+     grid item can't leave its own row.) */
+  .brief { display: none; }
+  @media (max-width: 59.99rem) {
+    .panel { position: sticky; bottom: 0; z-index: 2; margin-top: 1.5rem; padding: .5rem .75rem; max-height: 75dvh; overflow: auto; }
+    .brief { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 2.75rem; font-size: .9rem; color: var(--ink); text-decoration: none; }
+    .panel:not(.open) #rules-body { display: none; }
+    :global(html:has(.panel .brief)) { scroll-padding-bottom: 8rem; }   /* a focused control is never under the bar */
+  }
+  .undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; margin: 0 0 .5rem; }
+  .next { margin: 1.75rem 0 0; }
+  .tabs .group { flex-basis: 100%; color: var(--muted); font-size: .85rem; }
+  label.prio { display: grid; justify-items: center; gap: .15rem; cursor: pointer; }
+  label.prio > span { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+  label.prio:has(input:checked) > span { color: var(--ink); font-weight: 700; }
+  @media (min-width: 60rem) { .sheet { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; } .panel { position: sticky; top: 1rem; } }
   @media (min-width: 110rem) { .sheet { grid-template-columns: minmax(0, 1fr) 22rem; } }
   /* Big screens use their width: the shop beside the purchases, Edges beside Flaws (asked for by the user, 1.10.0). */
   .split { display: grid; gap: 0 2rem; grid-template-columns: minmax(0, 1fr); }
@@ -1171,7 +1244,7 @@
   /* The step tabs: they wrap onto a second row rather than hide (every step stays in sight); on a phone, one row that
      scrolls sideways. The open tab is the one with the accent frame. */
   .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 0; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
-  @media (max-width: 40rem) { .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } }
+  @media (max-width: 40rem) { .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } .tabs .group { flex: none; align-self: center; } }
   .tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: .4rem; background: transparent; color: var(--muted);
     border: 1px solid var(--line); border-radius: var(--radius); padding: .4rem .7rem; font-weight: 700; }
   .tabs [role="tab"]:hover { color: var(--ink); background: var(--surface); }
@@ -1216,7 +1289,6 @@
   label.inline { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: .5rem; margin: 0 0 1rem; }   /* a long label wraps beside its box, not under it */
   label.inline > input { flex: none; }
   label.notes { margin-top: 1rem; }
-  .table-rows { margin-bottom: .5rem; font-size: .9rem; }
   .later { margin-top: 2.5rem; }
   .portrait { margin: 0 0 1rem; align-items: center; }
   .portrait img, .nopic { width: 120px; height: 120px; object-fit: cover; border: 1px solid var(--line); }

@@ -169,6 +169,20 @@ async function startPurchase(p) {
   });
   if (!row) fail("character resources", "coverage", "the ActiveSoft purchase panel did not open");
   else for (const want of ["Qty", "Rating", "Skill"]) if (!row.includes(want)) fail("character resources", "coverage", `the ActiveSoft row has no ${want} control`);
+  // Removing it offers Undo, which brings the row back with its choices and gives its button the focus (1.14.0).
+  // Every ActiveSoft row (the themes share one character, so each theme adds one).
+  const values = () => p.evaluate(() => [...document.querySelectorAll("tr")].filter(r => r.textContent.trim().startsWith("ActiveSoft")).map(tr => [...tr.querySelectorAll("input, select")].map(i => i.value).join("|")));
+  await p.evaluate(() => { const i = [...document.querySelectorAll("tr")].find(r => r.textContent.trim().startsWith("ActiveSoft"))?.querySelector('input[type="number"]'); if (i) { i.value = "3"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await settle(p);
+  const before = await values();
+  await p.evaluate(() => document.querySelector('[aria-label="Remove ActiveSoft"]')?.click());
+  await settle(p);
+  if ((await values()).length !== before.length - 1) fail("character resources", "undo", "Remove left the row");
+  await p.evaluate(() => document.querySelector(".undo button")?.click());
+  await settle(p);
+  const after = await values(), focused = await p.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+  if (!before.length || after.join() !== before.join()) fail("character resources", "undo", `"${before}" came back as "${after}"`);
+  if (focused !== "Remove ActiveSoft") fail("character resources", "undo", `focus is on ${focused}`);
 }
 async function npcPreview(p) {
   await p.evaluate(() => { const i = [...document.querySelectorAll("label")].find(l => l.textContent.trim().startsWith("Years of experience"))?.querySelector("input"); i.value = "25"; i.dispatchEvent(new Event("input", { bubbles: true })); });

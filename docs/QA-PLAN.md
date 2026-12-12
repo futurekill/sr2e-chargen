@@ -360,3 +360,13 @@ and the key.
 ## Lifestyle in the header (1.13.0)
 - [ ] Print a character with no lifestyle: the header says **Lifestyle: Street**. Buy High: it says **High**. The same
       on the table card and the stat block.
+
+## The character editor after the design critique (1.14.0)
+- [ ] Buy cybereyes and an accessory in them, remove the eyes: the Rules check says "Removed Cybereyes"; **Undo**
+      brings back both, the accessory still in the eyes. Remove a skill, then change anything: Undo is gone.
+- [ ] On a phone (390 px): the bar at the foot shows points, nuyen and "N open" on every step; tap it, choose a
+      problem — the bar closes and its step opens. At 60rem and wider there is no bar.
+- [ ] Priorities: the cells match the Master Table (p.47); More Metahumans and a shapeshifter change the Race and
+      Magic rows.
+- [ ] Metatype: each row lists its modifiers (p.44). Resources: the text differs for a mundane, a magician, an adept.
+- [ ] Next goes through every step; Finish lists what is open; a finished character has no Next and two tab groups.
