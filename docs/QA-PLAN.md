@@ -356,3 +356,7 @@ and the key.
       entry's name with Force or Level, the stats line with its page, and the book's description. A mundane character
       has no such page. The table card has none.
 - [ ] An imported Foundry character's spells print their own descriptions.
+
+## Lifestyle in the header (Unreleased)
+- [ ] Print a character with no lifestyle: the header says **Lifestyle: Street**. Buy High: it says **High**. The same
+      on the table card and the stat block.

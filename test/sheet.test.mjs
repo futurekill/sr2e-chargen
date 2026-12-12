@@ -297,3 +297,11 @@ test("every consumer takes its styles from shared/sheet-styles.mjs, never its ow
     assert.ok(!/"fohawk-ink"|value="classic"|enum: \["classic"/.test(src), `${f} names styles itself`);
   }
 });
+
+test("the header names the lifestyle: the street when none was bought (p.46), else the one bought", () => {
+  const life = (b) => sheetModel(b).header.find(([k]) => k === "Lifestyle")?.[1];
+  const b = newCharacter("Squat");
+  assert.equal(life(b), "Street");
+  b.actor.system.lifestyle = "high";
+  assert.equal(life(b), "High");
+});

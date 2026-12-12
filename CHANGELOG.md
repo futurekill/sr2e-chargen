@@ -5,6 +5,10 @@ notes come from it.
 
 ## Unreleased
 
+### Added
+- **The printed sheet, the table card and the stat block name the lifestyle** in the header: the one bought, or
+  **Street** when none was (p.46). Asked for by the user.
+
 ### Fixed
 - One unspent Force Point now reads "1 Force Point unspent", not "1 Force Points".
 

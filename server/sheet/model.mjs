@@ -68,6 +68,8 @@ export function sheetModel(body) {
       sys.chargen?.priorityMethod === "points"   // point-based design (Companion p.20–21)
         ? ["Creation", `Point-based, ${check.budgets?.buildingPoints?.spent ?? body.creation?.finished?.buildingPoints ?? "?"} of ${sys.chargen.buildingPoints ?? 100} Building Points`]
         : ["Priorities", Object.keys(CATEGORY_NAMES).map(c => `${CATEGORY_NAMES[c]} ${pr[c] || "–"}`).join(" · ") + (sys.chargen?.priorityMethod === "sumto10" ? " (sum-to-10)" : "")],
+      // The lifestyle bought, or the street when none was (p.46; creation.mjs's rebuild stores it).
+      ...(sys.lifestyle ? [["Lifestyle", sys.lifestyle === "streets" ? "Street" : plain(cap(sys.lifestyle), 40)]] : []),
       ...(d.bodyIndex?.raw ? [["Body Index", `${d.bodyIndex.value} / ${d.bodyIndex.max}`]] : []),
       ["Karma Pool", String(d.karmaPool)], ...(d.totalKarma > 0 ? [["Good Karma", String(d.goodKarma)], ["Total Karma", String(d.totalKarma)]] : []),
       ["Resources left", body.creation?.finished ? "" : nuyen(Math.max(0, check.budgets.resources.remaining))]
