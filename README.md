@@ -421,7 +421,8 @@ check, brings it back with its choices, until your next change.
      Points left over: they are lost when you finish. A **specific spell focus** names its spell; a **spell category
      focus** (3 × Force to bond, p.137) names its category. Foci bonded at creation start active (R24). A weapon focus names the melee weapon it is bonded to (its price follows the weapon's Reach, p.263).
    - **Contacts and extras** (p.43–44): two contacts are free, each further one 5,000¥; one may be your **buddy**
-     (10,000¥). Add a **gang or tribe** (50,000¥; the server rolls its 2D6 members once) or **followers** (200,000¥;
+     (10,000¥, Level 2). With the Shadowrun Companion on, a contact can be a **friend for life** (Level 3): 10,000¥ more
+     (Companion p.62, R25). Add a **gang or tribe** (50,000¥; the server rolls its 2D6 members once) or **followers** (200,000¥;
      name five different archetypes).
    - **Lifestyle** (p.46): pick one and the months paid ahead; with none, the character lives on the street.
    - **Vehicles and drones** (p.264): choose the Vehicle type in the search and add one at its list price. The book's

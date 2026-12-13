@@ -41,7 +41,7 @@ export function choiceSpec(rec, { inPlay = false } = {}) {
       ...(s.focusType === "spell" ? (s.spellSubtype === "category" ? { category: oneOf(["", ...SPELL_CATEGORIES]) } : { spell: text() }) : {}),
       ...(s.focusType === "weapon" ? { weapon: text() } : {}) };
     case "program": return { rating: int(1, top) };   // no starting gear above Rating 6 (p.46)
-    case "contact": return rec.catalogId ? { kind: oneOf(["contact", "buddy"]) } : {};   // gangs and followers: addExtra / setExtra
+    case "contact": return rec.catalogId ? { kind: oneOf(["contact", "buddy", "friend"]) } : {};   // gangs and followers: addExtra / setExtra
     case "lifestyle": return { months: int(1, 60) };   // prepaid months (p.46); 60 is a sanity bound, the book sets none
     case "adept_power": {   // p.124–126: a level where the power has one; Improved Ability names a skill, Senses list theirs
       const key = powerKeyOf(rec);
@@ -353,7 +353,7 @@ export function project(rec, c, recs = {}) {
   }
   if (rec.type === "spell" || rec.type === "focus") s.force = c.force ?? s.force;
   if (rec.type === "contact") {
-    if ("kind" in c) s.contactType = c.kind;
+    if ("kind" in c) { s.contactType = c.kind; s.loyalty = { contact: 1, buddy: 2, friend: 3 }[c.kind]; }   // the contact's level (Companion p.62; R25)
     if (Array.isArray(c.archetypes)) s.archetypes = c.archetypes;
   }
   if (rec.type === "lifestyle" && "months" in c) s.monthsPaid = c.months;

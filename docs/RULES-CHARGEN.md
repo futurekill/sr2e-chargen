@@ -64,6 +64,7 @@ Never from pdftotext. M0 status: **complete** — the core book and every source
    - **Extras** (Cost of Extras table, p.46): contact 5,000¥; buddy 10,000¥ (only one at creation, p.43; an Archetype
      at ratings 4); gang/tribe 50,000¥ (2D6 members at 3s, p.44); followers 200,000¥ (five different Archetypes,
      1D6+1 at a time, p.44). **Two free contacts** for every character (p.43, p.46).
+     With the Companion (p.62; R25): a contact, free or bought, raised to Level 3 (friend for life) for 10,000¥.
    - **Lifestyle** must be bought (else Street): Street 0¥, Squatter 100¥, Low 1,000¥, Middle 5,000¥, High 10,000¥,
      Luxury 100,000¥ per month; several months may be prepaid (p.46; lifestyles in detail p.189).
 7. **Optional rules** (p.46):

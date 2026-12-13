@@ -75,7 +75,8 @@
   const SHOP_TYPES = [...BUYABLE, "vehicle"];   // a vehicle is an actor: addVehicle, not addItem (S9)
   const CHOICE_NAME = { grade: "Grade", points: "Value", gain: "Bonus +", attribute: "Attribute", detail: "Detail (skill, substance…)", quantity: "Qty", bundles: "Boxes", rating: "Rating", force: "Force", strengthMinimum: "Str Min", in: "In", spell: "Spell", category: "Spell category", skill: "Skill", weapon: "Weapon", side: "Side", limb: "Built into", level: "Level", senses: "Senses (comma-separated)", kind: "As", months: "Months" };
   // A spell category focus's choice reads as words, not keys (p.137).
-  const optionLabel = (k, v) => k === "category" ? (v ? v[0].toUpperCase() + v.slice(1) : "Choose…") : v;
+  const CONTACT_LEVEL = { contact: "Contact (Level 1)", buddy: "Buddy (Level 2)", friend: "Friend for Life (Level 3)" };
+  const optionLabel = (k, v) => k === "kind" ? CONTACT_LEVEL[v] ?? v : k === "category" ? (v ? v[0].toUpperCase() + v.slice(1) : "Choose…") : v;
   let shopQ = $state(""), shopBook = $state(""), shop = $state([]), shopTotal = $state(0), shopBusy = $state(false);
   let shopTimer, shopSeq = 0;
   // The picked Book while it is still on; a book since turned off means all of them again (menu and search agree).
@@ -347,9 +348,16 @@
   const ALLERGY_FIELDS = { rarity: ["uncommon", "common"], severity: ["nuisance", "mild", "moderate", "severe"], bonus: ["attributes", "skills", "force", "nuyen"] };
   const allergy = $derived(sys.chargen.allergy ?? { substance: "", rarity: "", severity: "", rarityBonus: "", severityBonus: "" });
   const setAllergy = (k, v) => change({ op: "setAllergy", ...allergy, [k]: v });
-  // Each contact row's charge (p.46): the first two ordinary contacts (in the order bought) are free.
-  const plainContacts = $derived(bought.filter(x => x.r.type === "contact" && (x.r.choices.kind ?? x.r.snapshot.contactType) === "contact").map(x => x.id));
-  const contactPrice = (x) => ({ buddy: "10,000¥", gang: "50,000¥", follower: "200,000¥" })[x.r.choices.kind ?? x.r.snapshot.contactType] ?? (plainContacts.indexOf(x.id) < freeContacts(sys) + qualityEffects(body.actor.items).extraContacts ? "free" : "5,000¥");
+  // Each contact row's charge (p.46): the first two contacts (in the order bought) are free; a friend for life is one
+  // of them raised for 10,000¥ (Companion p.62).
+  const contactKind = (x) => x.r.choices.kind ?? x.r.snapshot.contactType;
+  const plainContacts = $derived(bought.filter(x => x.r.type === "contact" && ["contact", "friend"].includes(contactKind(x))).map(x => x.id));
+  const contactPrice = (x) => {
+    const set = { buddy: "10,000¥", gang: "50,000¥", follower: "200,000¥" }[contactKind(x)];
+    if (set) return set;
+    const free = plainContacts.indexOf(x.id) < freeContacts(sys) + qualityEffects(body.actor.items).extraContacts;
+    return contactKind(x) === "friend" ? (free ? "10,000¥" : "15,000¥") : free ? "free" : "5,000¥";
+  };
   // The steps as tabs (one panel at a time; the Rules check stays beside them). The open tab is remembered per
   // character for this browser tab (sessionStorage): the address's fragment is reserved for one-time link secrets.
   // A finished character: what is used in play first, then the creation steps as their own group.
@@ -689,7 +697,7 @@
                             <input type="number" min={sp.lo} max={sp.hi} step="1" value={x.r.choices[k]} disabled={finished} aria-label={ctlName(x, k)}
                               onchange={(ev) => { const n = numberFrom(ev); if (Number.isInteger(n) && n >= sp.lo && n <= sp.hi) setChoice(x.id, k, n); else ev.currentTarget.value = x.r.choices[k]; }}>
                           {:else if sp.kind === "oneOf"}
-                            <select value={x.r.choices[k]} disabled={finished} aria-label={ctlName(x, k)} onchange={(ev) => setChoice(x.id, k, typeof sp.values[0] === "number" ? Number(ev.currentTarget.value) : ev.currentTarget.value)}>{#each sp.values as v}<option value={v}>{optionLabel(k, v)}</option>{/each}</select>
+                            <select value={x.r.choices[k]} disabled={finished} aria-label={ctlName(x, k)} onchange={(ev) => setChoice(x.id, k, typeof sp.values[0] === "number" ? Number(ev.currentTarget.value) : ev.currentTarget.value)}>{#each sp.values.filter(v => v !== "friend" || x.r.choices[k] === v || booksOf(body).includes("sc")) as v}<option value={v}>{optionLabel(k, v)}</option>{/each}</select>
                           {:else if k === "in"}
                             <select value={x.r.choices.in} disabled={finished} aria-label={ctlName(x, "in")} onchange={(ev) => setChoice(x.id, "in", ev.currentTarget.value)}><option value="">On its own</option>{#each eyes as e (e.id)}<option value={e.id}>{e.r.name}</option>{/each}</select>
                           {:else if k === "spell"}
@@ -1100,7 +1108,7 @@
       <datalist id="archetypes">{#each ARCHETYPES as a}<option value={a}></option>{/each}</datalist>
       {#if !finished}
         <h3>Contacts, extras and lifestyle</h3>
-        <p class="muted">Search the Contact type above for contacts (two are free, then 5,000¥; one may be your buddy, 10,000¥) and the Lifestyle type for where you live (months paid ahead; none bought means the street). A gang or tribe (50,000¥, 2D6 members rolled once) and followers (200,000¥, five different archetypes) are added here. <span class="cite">SR2 p.43–44, p.46</span></p>
+        <p class="muted">Search the Contact type above for contacts (two are free, then 5,000¥; one may be your buddy, 10,000¥{booksOf(body).includes("sc") ? "; a contact raised to Friend for Life, 10,000¥ more" : ""}) and the Lifestyle type for where you live (months paid ahead; none bought means the street). A gang or tribe (50,000¥, 2D6 members rolled once) and followers (200,000¥, five different archetypes) are added here. <span class="cite">SR2 p.43–44, p.46{booksOf(body).includes("sc") ? "; Companion p.62" : ""}</span></p>
         <form class="row adders" onsubmit={(ev) => ev.preventDefault()}>
           <label class="grow"><span>Gang or followers' name</span><input bind:value={extraName} maxlength="60"></label>
           <button type="button" class="quiet" disabled={!extraName.trim()} onclick={() => { send({ op: "addExtra", kind: "gang", name: extraName }); extraName = ""; }}>Add a gang or tribe</button>

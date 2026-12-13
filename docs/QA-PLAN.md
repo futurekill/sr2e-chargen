@@ -370,3 +370,8 @@ and the key.
       Magic rows.
 - [ ] Metatype: each row lists its modifiers (p.44). Resources: the text differs for a mundane, a magician, an adept.
 - [ ] Next goes through every step; Finish lists what is open; a finished character has no Next and two tab groups.
+
+## Contact levels (1.15.0)
+- [ ] Companion off: a contact's **As** offers Contact (Level 1) and Buddy (Level 2) only. Companion on: also Friend for
+      Life (Level 3). Choose it for a free contact: the row says 10,000¥; for a third contact, 5,000¥ for one of the three.
+- [ ] With a friend for life, the Companion can't be turned off. The printed sheet says "Friend for Life · Loyalty 3".

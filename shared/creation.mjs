@@ -774,6 +774,7 @@ function booksInUse(b, lookup) {
     : Object.values(b.creation.items ?? {}).filter(r => r.type === "cyberware").map(r => r.choices?.grade);
   if (graded.some(g => g === "alpha" || g === "beta")) used.add("ssc");
   if (graded.includes("delta")) used.add("ct");   // delta is Cybertechnology's (p.44)
+  if ((b.actor.items ?? []).some(i => i.type === "contact" && i.system?.contactType === "friend")) used.add("sc");   // Level 3 (p.62)
   used.delete(CORE); used.delete(undefined); used.delete(null);
   return used;
 }
@@ -1234,7 +1235,7 @@ export function validate(body) {
   // Contacts and extras (p.43–44), lifestyle (p.46), the allergy (p.46).
   const contacts = items.filter(i => i.type === "contact"), kind = (i) => i.system.contactType ?? "contact";
   const free = freeContacts(sys) + qualityEffects(items).extraContacts;   // Extra Contact (Companion p.31)
-  if (contacts.filter(i => kind(i) === "contact").length < free) add("contacts", "todo", `Choose your ${free === 2 ? "two" : free} free contacts.`, 43);
+  if (contacts.filter(i => ["contact", "friend"].includes(kind(i))).length < free) add("contacts", "todo", `Choose your ${free === 2 ? "two" : free} free contacts.`, 43);
 
   // Edges and Flaws (Companion p.22–35; PLAN-M5d): the system's audit, as Foundry's creation panel shows it.
   for (const p of qualityAudit({ system: sys, items, natural: (a) => withRacial(sys, a) + formMod(sys, a), maximum: (a) => max[a] ?? 6 }))
@@ -1242,6 +1243,8 @@ export function validate(body) {
   const ev = attributeEdgeViolations(items.filter(i => i.type === "quality").map(i => ({ attribute: i.system.attribute, attributeBonus: i.system.attributeBonus, maximumBonus: i.system.maximumBonus })));
   if (ev.bonusOverCap) add("concept", "error", `${ev.bonusTotal} bonus Attribute Points: no more than 5.`, 24, "sc");
   if (qualityEffects(items).skillPoints > 5) add("concept", "error", "No more than 5 bonus Skill Points.", 24, "sc");
+  for (const f of contacts.filter(i => kind(i) === "friend")) if (!(opts.books ?? []).includes("sc"))
+    add("contacts", "error", `${f.name} is a Friend for Life: Level 3 contacts come from the Shadowrun Companion — turn it on.`, 62, "sc");
   if (contacts.filter(i => kind(i) === "buddy").length > 1) add("contacts", "error", "Only one buddy can be bought at creation.", 43);
   for (const f of contacts.filter(i => kind(i) === "follower")) {
     const names = (f.system.archetypes ?? []).filter(Boolean), norm = names.map(n => n.toLowerCase());

@@ -3,6 +3,17 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.15.0 — 2026-12-12
+
+### Added
+- **Friend for Life contacts** (Shadowrun Companion p.62). With the Companion on, choose **Friend for Life (Level 3)** for
+  a contact: 10,000¥ on top of the contact, which may be one of your two free ones.
+
+### Changed
+- A contact's Loyalty is its Companion level: contact 1, buddy 2, friend for life 3. A buddy used to print as Loyalty 1.
+  A character still in creation gets this at its next change; a finished one keeps the number it has.
+- The app's copy of the Foundry system is 0.182.1.
+
 ## 1.14.0 — 2026-12-11
 
 ### Added

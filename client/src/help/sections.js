@@ -61,7 +61,7 @@ export const SECTIONS = [
         "Magicians pay **Force Points** for spells and for bonding foci (SR2 p.47, p.137). A specific spell focus names its spell; a spell category focus names its category (Combat, Detection…). The Rules check warns about Force Points left over: they are lost when you finish.",
         "Choose a **lifestyle** and the months paid ahead; with none, the character lives on the street (SR2 p.46).",
         "**From your garage**: **buy** a vehicle you built (its whole price) or **link** one (free; the sheet shows it as it stands).",
-        "Two contacts are free; a gang, followers and a buddy cost extra (SR2 p.43–44)." ],
+        "Two contacts are free; a gang, followers and a buddy cost extra (SR2 p.43–44). With the Shadowrun Companion on, **As: Friend for Life** raises a contact to Level 3 for 10,000¥ (Companion p.62)." ],
         notes: ["A shop row shows its book and page. An entry with special rules the app can't apply yet isn't offered."] },
       { id: "finish", title: "Finish", steps: [
         "When the Rules check is clean, **Finish**: unspent Resources become nuyen at 10:1, plus 3D6 × 1,000¥ rolled by the server (SR2 p.47).",

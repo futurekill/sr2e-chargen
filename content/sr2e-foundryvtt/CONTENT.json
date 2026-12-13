@@ -1,8 +1,8 @@
 {
   "dir": "sr2e-foundryvtt",
   "repo": "futurekill/sr2e-foundryvtt",
-  "tag": "v0.182.0",
-  "commit": "5bcad885aa6302e8dd7dee3899ab081d449ea733",
+  "tag": "v0.182.1",
+  "commit": "30039b487b86c9b5b95db0ab368a83af3b8377f3",
   "files": {
     "assets/pregen_portraits/glitch.webp": "d755a662065cf7ef209e114aab076e44ab813440",
     "assets/pregen_portraits/hexen.webp": "8bb0b8aad3f732fe85a2f700fe9b77c914e6475d",
@@ -20,7 +20,7 @@
     "module/rules/npc-rules.mjs": "eaab387557c587aad5c25e51a6ef7eb5150c2737",
     "module/rules/quality-rules.mjs": "1f64c7262c9ba3a996009cd537dda38006288854",
     "module/rules/shapeshift-rules.mjs": "1ceafa60b2b8a62508b2604c71f0d795ca7145b2",
-    "module/rules/sr2e-rules.mjs": "fe449b76d850db90eccd753273f02df8fdba9d7c",
+    "module/rules/sr2e-rules.mjs": "248b5fd72507d843bb574f3b8569613402319967",
     "module/rules/vehicle-design.mjs": "b173b287883c7ea545421f3468621ce62d208008",
     "module/rules/vehicle-mounts-r2.mjs": "f567c46b3788d4435bf6a971bef647c557613cc2",
     "module/rules/vehicle-mounts.mjs": "88fa26bcdbf12b9aa3688c080f11694f24fe1592",
@@ -717,6 +717,6 @@
     "packs-src/weapons/_subfolder_sniper_rifle_6d8b9811f947bd91.json": "f856b44d9d800069ef4e688d0b01889ef7e1033f",
     "packs-src/weapons/_subfolder_sport_rifle_c07931b8ddd4ff16.json": "4440a910975a6325eba9bc702e1015ed8d1e7e4e",
     "packs-src/weapons/_subfolder_taser_a6839df7cd4a9019.json": "0e5430599874bf68eeef7dbf2cbfeab2dc5fa420",
-    "system.json": "5fe577b6eeab00c48e6859f3b1adca2ecafff470"
+    "system.json": "992d456f2b31152ce9e4afd3cf197c813d1e55dc"
   }
 }

@@ -45,9 +45,25 @@ test("contacts: two free, the third 5,000¥, a buddy 10,000¥, one buddy only; t
   assert.equal(validate(b).budgets.resources.spent, base + 5000 + 10000);
   b = set(b, "Bartender", { kind: "buddy" });
   assert.match(texts(b), /error: Only one buddy/);
-  assert.throws(() => set(b, "Bartender", { kind: "gang" }), /one of contact, buddy/);
+  assert.throws(() => set(b, "Bartender", { kind: "gang" }), /one of contact, buddy, friend/);
   const one = applyOp(complete(), { op: "removeItem", itemId: idOf(complete(), "Fixer") }, lookup);
   assert.match(texts(one), /todo: Choose your two free contacts/);
+});
+
+test("a friend for life: a free contact raised to Level 3 for 10,000¥, with the Companion on (Companion p.62, R25)", () => {
+  let b = complete();
+  const base = validate(b).budgets.resources.spent, level = (n) => b.actor.items.find(i => i.name === n).system.loyalty;
+  b = set(b, "Fixer", { kind: "friend" });
+  assert.equal(validate(b).budgets.resources.spent, base + 10000);
+  assert.match(texts(b), /error: Fixer is a Friend for Life: .*Companion/);
+  assert.doesNotMatch(texts(b), /free contacts/, "it still fills a free slot");
+  b = applyOp(b, { op: "setBooks", books: ["sc"] }, lookup, { catalogBooks: ["sc"] });
+  assert.doesNotMatch(texts(b), /Friend for Life/);
+  assert.throws(() => applyOp(b, { op: "setBooks", books: [] }, lookup, { catalogBooks: ["sc"] }), /comes from sc/);
+  b = set(run(b, [add("Bartender", "contact")]), "Street Doc", { kind: "buddy" });
+  assert.deepEqual([level("Fixer"), level("Street Doc"), level("Bartender")], [3, 2, 1]);
+  b = run(b, [add("Mechanic", "contact")]);
+  assert.equal(validate(b).budgets.resources.spent, base + 10000 + 10000 + 5000);
 });
 
 test("a gang's members are the server's 2D6; followers name five different archetypes (p.44)", () => {
