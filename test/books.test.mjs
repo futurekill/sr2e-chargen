@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildCatalog } from "../tools/build-catalog.mjs";
-import { newCharacter, applyOp, undoable, booksOf } from "../shared/creation.mjs";
+import { newCharacter, applyOp, undoable, booksOf, validate } from "../shared/creation.mjs";
 import { offerReason, BOOK_TYPES, bookOf } from "../shared/purchase.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -110,4 +110,14 @@ test("server: the books field is bounded; the catalog search lists only what the
   // r1 #3: the search agrees with addSkill (core skills) and addVehicle (core, priced).
   assert.ok(searchCatalog({ index }, { books: ["sr2"], types: ["skill"], q: "firearms", offerable: "creation" }).total > 0);
   assert.ok(searchCatalog({ index }, { books: ["sr2"], types: ["vehicle"], offerable: "creation", limit: 100 }).entries.every(e => e.cost > 0));
+});
+
+test("a forged credstick's price follows its rating's band, up to 6 at creation (Neo-Anarchists' Guide p.103)", () => {
+  const e = find("naw", "gear", /Forged Credstick/);
+  let b = op(newCharacter("Nobody"), { op: "setBooks", books: ["naw"] });
+  b = op(b, { op: "addItem", catalogId: e.id });
+  const id = Object.keys(b.creation.items)[0], at = (rating) => { b = op(b, { op: "setItem", itemId: id, choices: { rating } }); return validate(b).budgets.resources.spent; };
+  assert.deepEqual([1, 4, 5, 6].map(at), [2000, 8000, 50000, 60000]);
+  assert.throws(() => at(7), /no starting gear above 6/);
+  assert.equal(catalog.entries.some(x => /^Fake (SIN|License)$/.test(x.name)), false, "no book prints them");
 });

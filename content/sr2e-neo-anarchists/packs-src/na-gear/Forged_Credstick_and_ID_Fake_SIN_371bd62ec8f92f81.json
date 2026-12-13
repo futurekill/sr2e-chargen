@@ -1,0 +1,113 @@
+{
+  "_id": "371bd62ec8f92f81",
+  "name": "Forged Credstick and ID (Fake SIN)",
+  "type": "gear",
+  "img": "modules/sr2e-neo-anarchists/assets/item_icons/gear/forged-credstick-and-id-fake-sin.webp",
+  "system": {
+    "category": "documents",
+    "rating": 1,
+    "quantity": 1,
+    "weight": 0,
+    "cost": 2000,
+    "availability": "Rating/12 hrs (1–4), /72 hrs (5–8), /14 days (9–12), /30 days (13+)",
+    "legality": "Illegal",
+    "equipped": false,
+    "concealability": 0,
+    "weaponAccessory": false,
+    "linkedWeaponId": "",
+    "combatTnMod": 0,
+    "accessoryRecoilComp": 0,
+    "requiresSmartgun": false,
+    "notes": "A credstick with a false identity (SIN) and the credit history to back it. Cost: Rating × 2,000¥ (Ratings 1–4), × 10,000¥ (5–8), × 50,000¥ (9–12), × 250,000¥ (13+); at least half is paid to the fixer in advance. Using it: an opposed test, the stick's Rating against the verifier's Rating, each rolling its own Rating against the other's as the target number. Most successes wins; on a tie the verifier questions the bearer, who makes a Negotiation Test. Verifiers: Rating 1 in shops, 2–3 in patrol vehicles, 4–5 in security offices, 6–9 in megacorporate and government use. Neo-Anarchists' Guide p.103–104.",
+    "citation": {
+      "book": "naw",
+      "page": "103"
+    },
+    "streetIndex": 1,
+    "ratingStats": [
+      {
+        "rating": 1,
+        "cost": 2000
+      },
+      {
+        "rating": 2,
+        "cost": 4000
+      },
+      {
+        "rating": 3,
+        "cost": 6000
+      },
+      {
+        "rating": 4,
+        "cost": 8000
+      },
+      {
+        "rating": 5,
+        "cost": 50000
+      },
+      {
+        "rating": 6,
+        "cost": 60000
+      },
+      {
+        "rating": 7,
+        "cost": 70000
+      },
+      {
+        "rating": 8,
+        "cost": 80000
+      },
+      {
+        "rating": 9,
+        "cost": 450000
+      },
+      {
+        "rating": 10,
+        "cost": 500000
+      },
+      {
+        "rating": 11,
+        "cost": 550000
+      },
+      {
+        "rating": 12,
+        "cost": 600000
+      },
+      {
+        "rating": 13,
+        "cost": 3250000
+      },
+      {
+        "rating": 14,
+        "cost": 3500000
+      },
+      {
+        "rating": 15,
+        "cost": 3750000
+      },
+      {
+        "rating": 16,
+        "cost": 4000000
+      }
+    ]
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "_stats": {
+    "coreVersion": "13.351",
+    "systemId": "sr2e",
+    "systemVersion": "0.1.0",
+    "createdTime": 1782300000000,
+    "modifiedTime": 1782300000000,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "ownership": {
+    "default": 0
+  },
+  "_key": "!items!371bd62ec8f92f81"
+}

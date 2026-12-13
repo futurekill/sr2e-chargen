@@ -1,8 +1,8 @@
 {
   "dir": "sr2e-foundryvtt",
   "repo": "futurekill/sr2e-foundryvtt",
-  "tag": "v0.182.1",
-  "commit": "30039b487b86c9b5b95db0ab368a83af3b8377f3",
+  "tag": "v0.183.0",
+  "commit": "c83b1a3088aac877896d742308fd9523ec9daeb9",
   "files": {
     "assets/pregen_portraits/glitch.webp": "d755a662065cf7ef209e114aab076e44ab813440",
     "assets/pregen_portraits/hexen.webp": "8bb0b8aad3f732fe85a2f700fe9b77c914e6475d",
@@ -284,8 +284,6 @@
     "packs-src/gear/DocWagon_Contract_Basic_2def0e8e49e5fe86.json": "569ed87c5b771458e20fb3db459d7761439d5d88",
     "packs-src/gear/DocWagon_Contract_Gold_3a8b8eddd1451e02.json": "60c307afc546e1795ffdae4e6e8a4507879f4de4",
     "packs-src/gear/Facility_e516b711c1ef134b.json": "56ed33524d191307fd18401a6c68da36800582e0",
-    "packs-src/gear/Fake_License_04d27fdacfd012cf.json": "fd139576ec159aac40efa9d00a2f0889557d25d5",
-    "packs-src/gear/Fake_SIN_c0336391206ebbf7.json": "719eb4a02c37069b8d4dfadb35446d0bfdaff5ef",
     "packs-src/gear/Gas_Mask_dc61230996bf416c.json": "af76dfa63b1cd459152c771a796b8051e748923c",
     "packs-src/gear/Gas_Vent_III_a2c3e4157c6e7f91.json": "78ef7538a022ba455fb8b96002d4d5fd00968ab5",
     "packs-src/gear/Gas_Vent_II_a1c2e3047b5d6f80.json": "a71372d43e64c0a79d734db96a3800a0640182b6",
@@ -717,6 +715,6 @@
     "packs-src/weapons/_subfolder_sniper_rifle_6d8b9811f947bd91.json": "f856b44d9d800069ef4e688d0b01889ef7e1033f",
     "packs-src/weapons/_subfolder_sport_rifle_c07931b8ddd4ff16.json": "4440a910975a6325eba9bc702e1015ed8d1e7e4e",
     "packs-src/weapons/_subfolder_taser_a6839df7cd4a9019.json": "0e5430599874bf68eeef7dbf2cbfeab2dc5fa420",
-    "system.json": "992d456f2b31152ce9e4afd3cf197c813d1e55dc"
+    "system.json": "ec4e90b3be49d615a4b946f018198d0ab01a760b"
   }
 }

@@ -1,10 +1,10 @@
 {
   "dir": "sr2e-neo-anarchists",
   "repo": "futurekill/sr2e-neo-anarchists",
-  "tag": "v0.4.0",
-  "commit": "261ff9d82ed71e975a6854d2a151f4062cad6a45",
+  "tag": "v0.5.0",
+  "commit": "80c67cb8d4cdec72dc2687130278e7ab02217524",
   "files": {
-    "module.json": "b281873292f11593d6e71a3c4562f5643423b8bc",
+    "module.json": "663cd9075b13175d603325778f4db0501c88bbe0",
     "packs-src/na-armor/Armant_Ancien_Shawl_8fe64906827ed78f.json": "a6b5a4af3f97b1a22ddfc5e1f8c4ad692d542479",
     "packs-src/na-armor/Armant_Executive_Suite_Tuxedo_cf790469bde1515f.json": "884f8f471248d68931894eb8b813e4c91d17d75f",
     "packs-src/na-armor/Armant_London_Fog_Cloak_e2a7d0a295ccd406.json": "ff1d8e00c97494b71377ba4dd05cd798b0e6fd9f",
@@ -30,6 +30,7 @@
     "packs-src/na-gear/DocWagon_Platinum_Service_Contract_1c687bfba7c2cbc3.json": "98d9eef051995f0a1340353e84fccdb42dc8946c",
     "packs-src/na-gear/DocWagon_Super_Platinum_Service_Contract_dca17a07701b921e.json": "38a97918106cd15f89e7b36f2dbe184a7f4f2170",
     "packs-src/na-gear/Fellini_Med_Breather_5448f33177172764.json": "744098f32888e1563ffce98c8cf4ef2b9ad744bf",
+    "packs-src/na-gear/Forged_Credstick_and_ID_Fake_SIN_371bd62ec8f92f81.json": "846c27ad2759ebd7dad6c1c20db5eb4d73c890db",
     "packs-src/na-gear/Fujicorp_Remote_Ignition_f3ad0620a67c87be.json": "ac7f2f91afd99192d153b0e84f8958f5d2c1c389",
     "packs-src/na-gear/Stanley_Screamer_Portable_Door_Alarm_eaf5661bddbaffa8.json": "95a2def006f8f4bef8fafcd7dfb2576dcfdff515",
     "packs-src/na-gear/Toshiba_White_Noise_Generator_e27d862f95e226b6.json": "0d397fa81fbc3ff484e432c9b1d67968a2ac13f0",

@@ -3,6 +3,18 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.16.0 — 2026-12-12
+
+### Added
+- **Forged Credstick and ID (Fake SIN)** with a Rating you choose (Neo-Anarchists' Guide p.103): Rating × 2,000¥ up to
+  4, × 10,000¥ from 5 to 8, × 50,000¥ from 9 to 12, × 250,000¥ above. Turn on the Neo-Anarchists' Guide to buy it; at creation up to
+  Rating 6. Reported by the user: the fake SIN had no way to set its Rating.
+
+### Removed
+- **Fake SIN and Fake License** from the core catalog: no page of the core book prints them, and no book on hand prices a
+  license. A character who has one keeps it at the price paid.
+- The app's copies are now the Foundry system 0.183.0 and the Neo-Anarchists' Guide 0.5.0.
+
 ## 1.15.0 — 2026-12-12
 
 ### Added
