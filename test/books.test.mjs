@@ -121,3 +121,12 @@ test("a forged credstick's price follows its rating's band, up to 6 at creation 
   assert.throws(() => at(7), /no starting gear above 6/);
   assert.equal(catalog.entries.some(x => /^Fake (SIN|License)$/.test(x.name)), false, "no book prints them");
 });
+
+test("1.16.1: spurs do (Str)M with Unarmed Combat (SRII p.101, p.70; sr2e 0.183.1, Cybertechnology 0.3.1)", () => {
+  for (const [book, name] of [["sr2", /^Spur$/], ["sr2", /^Retractable Spur$/], ["ct", /^Spur$/], ["ct", /^Retractable Spur$/], ["ct", /^Oral Spur$/]]) {
+    const e = find(book, "cyberware", name);
+    assert.equal(e.system.damageCode, "(Str)M", `${book} ${e.name}`);
+    assert.equal(e.system.skill, "unarmed_combat", `${book} ${e.name}`);
+  }
+  assert.equal(find("sr2", "cyberware", /^Hand Razors$/).system.skill, "unarmed_combat");
+});

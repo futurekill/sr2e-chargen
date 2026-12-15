@@ -1,8 +1,8 @@
 {
   "dir": "sr2e-foundryvtt",
   "repo": "futurekill/sr2e-foundryvtt",
-  "tag": "v0.183.0",
-  "commit": "c83b1a3088aac877896d742308fd9523ec9daeb9",
+  "tag": "v0.183.1",
+  "commit": "e5703f54e8928b661122ae70bce852d0e6f1df74",
   "files": {
     "assets/pregen_portraits/glitch.webp": "d755a662065cf7ef209e114aab076e44ab813440",
     "assets/pregen_portraits/hexen.webp": "8bb0b8aad3f732fe85a2f700fe9b77c914e6475d",
@@ -213,7 +213,7 @@
     "packs-src/cyberware/Filtration_System_Ingested_Toxin_531bf8beaa7f74d9.json": "a6bab1ab129f5611b4247d666d29bd7999a42940",
     "packs-src/cyberware/Fingertip_Compartment_twtjauuy4pfodbmc.json": "3b5b9cc09d4909cea0d62a4b44c39b868258f4f7",
     "packs-src/cyberware/Flare_Compensation_a15d1d7b0ae428f8.json": "17e44dce2a5a030d924f7964cf9ee18b36ac5336",
-    "packs-src/cyberware/Hand_Razors_jxi335p0vqjmy9ff.json": "d16bc0f3fd9cb5699545e71c1fdcf7579e2267a7",
+    "packs-src/cyberware/Hand_Razors_jxi335p0vqjmy9ff.json": "7475fede211fb4ee00f213e28871b1672d1fe12f",
     "packs-src/cyberware/Headware_Memory_100MP_8b87803ee958d7fa.json": "baad774e5dcdbeccec7b3729eb48d2caa1d48ec8",
     "packs-src/cyberware/Headware_Memory_10MP_295158e6f11fe9c2.json": "dbd5471f28aca5a134fda8dc86f3171f8f1ff533",
     "packs-src/cyberware/High_Frequency_Hearing_rsbj92r50vs5iv13.json": "5ee5c7d15fd99fb2bed2b2cea86f9c4d69686003",
@@ -227,13 +227,13 @@
     "packs-src/cyberware/Radio_Headware_b2cc43aa6248a93b.json": "8441a92803579169632a576ecdaab445862f8bff",
     "packs-src/cyberware/Radio_Receiver_Headware_399qebdkfbz9i75m.json": "2990f7644d79841e5b8d4691cb18b54a872f4069",
     "packs-src/cyberware/Retinal_Duplication_yorc0y7n9rjwas5j.json": "ba850193ec223e054abbbb2b2a70ce6c1134147d",
-    "packs-src/cyberware/Retractable_Razors_uf67dvjthm1k1wg5.json": "e12fef0b2edb262318367514458104be83e9b837",
-    "packs-src/cyberware/Retractable_Spur_xnrpxpuofaluu4r9.json": "2dff5f229bec093920f63fe0559e82696583ca79",
+    "packs-src/cyberware/Retractable_Razors_uf67dvjthm1k1wg5.json": "7528bda575eb3dbd7e28f6b06ff74c9315f4d549",
+    "packs-src/cyberware/Retractable_Spur_xnrpxpuofaluu4r9.json": "91f0c933f1257e055492975aa77a7de374ba1833",
     "packs-src/cyberware/Simple_Replacement_Limb_c7e13f9d5a8b0246.json": "cbcba8da6e6edcbea9b823a739602272f539ce35",
     "packs-src/cyberware/Skillwires_Plus_7d9c23d8d3993690.json": "fbab900b11fd83a58a79515b3ed2850f3a7d426e",
     "packs-src/cyberware/Skillwires_bb7a20cd6a013655.json": "365dea6af0c84cb2796c48ebb77226a57977575e",
     "packs-src/cyberware/Smartlink_59da9jhz3wuyikau.json": "28e07d5bc015f74cd7895b1eb138a0dc1bdba4de",
-    "packs-src/cyberware/Spur_9u59mch2668dn9ds.json": "81df18ec4e530d1a7a76ff9f95dbbf8b1dece0c3",
+    "packs-src/cyberware/Spur_9u59mch2668dn9ds.json": "13604a657a0fa7a8d9b0fa84fc5fa8649d4e4c91",
     "packs-src/cyberware/Telephone_Headware_ebujgdogforfeqen.json": "fdb662d06a0db39d55d237277364edfd31bd198d",
     "packs-src/cyberware/Thermographic_Vision_9i6g5s9fxe4ykzk7.json": "2f0efe4d794b04d0540b775df5f2406429257d3b",
     "packs-src/cyberware/Vehicle_Control_Rig_1c6jtaztn4kz6186.json": "1d1ba7860432012153285409f3fb006a65210d75",
@@ -715,6 +715,6 @@
     "packs-src/weapons/_subfolder_sniper_rifle_6d8b9811f947bd91.json": "f856b44d9d800069ef4e688d0b01889ef7e1033f",
     "packs-src/weapons/_subfolder_sport_rifle_c07931b8ddd4ff16.json": "4440a910975a6325eba9bc702e1015ed8d1e7e4e",
     "packs-src/weapons/_subfolder_taser_a6839df7cd4a9019.json": "0e5430599874bf68eeef7dbf2cbfeab2dc5fa420",
-    "system.json": "ec4e90b3be49d615a4b946f018198d0ab01a760b"
+    "system.json": "79e224f67d76d2da371b3f0f777f90cd7052a74d"
   }
 }

@@ -30,7 +30,7 @@
     "isWeapon": true,
     "weaponType": "melee",
     "skill": "unarmed_combat",
-    "damageCode": "(Str+2)L",
+    "damageCode": "(Str)M",
     "damageType": "physical",
     "reach": 0,
     "citation": {

@@ -4,8 +4,8 @@
     {
       "dir": "sr2e-foundryvtt",
       "repo": "futurekill/sr2e-foundryvtt",
-      "tag": "v0.183.0",
-      "commit": "c83b1a3088aac877896d742308fd9523ec9daeb9"
+      "tag": "v0.183.1",
+      "commit": "e5703f54e8928b661122ae70bce852d0e6f1df74"
     },
     {
       "dir": "sr2e-corporate-security",
@@ -22,8 +22,8 @@
     {
       "dir": "sr2e-cybertechnology",
       "repo": "futurekill/sr2e-cybertechnology",
-      "tag": "v0.3.0",
-      "commit": "0b2b6cba2a4577d2d2a0b65e52bcd78f6fe8f6da"
+      "tag": "v0.3.1",
+      "commit": "5094436692e2a5dca1555ce03b43535b8f9fa844"
     },
     {
       "dir": "sr2e-fields-of-fire",

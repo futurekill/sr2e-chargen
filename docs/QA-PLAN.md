@@ -376,6 +376,9 @@ and the key.
       Life (Level 3). Choose it for a free contact: the row says 10,000¥; for a third contact, 5,000¥ for one of the three.
 - [ ] With a friend for life, the Companion can't be turned off. The printed sheet says "Friend for Life · Loyalty 3".
 
+## Implant blades (1.16.1)
+- [ ] Buy a Retractable Spur (core or Cybertechnology): the sheet's attacks show (Str)M with Unarmed Combat.
+
 ## Forged credstick (1.16.0)
 - [ ] Neo-Anarchists' Guide on: Gear, Documents & IDs has **Forged Credstick and ID (Fake SIN)**. Rating 4 costs 8,000¥,
       Rating 5 50,000¥; no Rating above 6 at creation; after creation up to 16.

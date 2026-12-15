@@ -3,6 +3,14 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.16.1 — 2026-12-14
+
+### Fixed
+- **Spurs do (Str)M and roll Unarmed Combat** (core p.101 and p.70). They showed (Str+2)M or (Str+2)L, and the core
+  book's spurs and hand razors Armed Combat. The oral spur is (Str)M too. A spur bought before this release keeps the
+  old numbers on the sheet and in its Foundry file: the GM corrects it in Foundry.
+- The app's copies are now the Foundry system 0.183.1 and the Cybertechnology module 0.3.1.
+
 ## 1.16.0 — 2026-12-12
 
 ### Added
