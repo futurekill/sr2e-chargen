@@ -3,6 +3,12 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.16.3 — 2026-12-16
+
+### Fixed
+- **A cybereye's Essence shows a plain number** (0.3, not 0.30000000000000004): the shop list rounds to the
+  thousandth, as the Rules check and the sheet do. Reported at the table.
+
 ## 1.16.2 — 2026-12-16
 
 ### Added

@@ -153,7 +153,7 @@
     const item = body.actor.items.find(i => i._id === id), projected = item ? { system: item.system, flags: item.flags } : project(r, r.choices, body.creation.items);
     // A gear record built into a limb (R15) is priced inside its option: 0 here.
     const builtIn = !item && r.type === "gear" && Object.values(body.creation.items).some(o => o.choices?.device === id);
-    return { id, r, spec: choiceSpec(r), price: builtIn ? 0 : price(r, projected, body.actor.items), essence: item && r.type === "cyberware" ? essenceOf(item, body.actor.items, body.actor.system.race) : null };
+    return { id, r, spec: choiceSpec(r), price: builtIn ? 0 : price(r, projected, body.actor.items), essence: item && r.type === "cyberware" ? Math.round(essenceOf(item, body.actor.items, body.actor.system.race) * 1000) / 1000 : null };   // to the thousandth, as the Rules check: no float noise (0.30000000000000004)
   }));
   const eyes = $derived(bought.filter(x => isCybereye(x.r)));
   // What can be sold in play: gear, spare cyberware; an implant's weapon goes with its implant (PLAN-M5l).
