@@ -86,6 +86,7 @@ test("spells and foci spend Force Points (p.46, p.137); only magicians", async (
   pa = set(pa, "Weapon Focus", { weapon: idOf(pa, "Katana"), force: 2 });
   assert.deepEqual([validate(pa).budgets.forcePoints.spent, validate(pa).budgets.forcePoints.total], [10, 25]);
   assert.doesNotMatch(texts(pa), /Weapon Focus: .*(only|physical adept)/);
+  assert.match(texts(pa), /15 Force Points unspent: .*An adept spends them only to bond a weapon focus \(p\.124\)/);
   assert.match(texts(applyOp(pa, { op: "setMagic", type: "none" }, lookup)), /Weapon Focus: only a magician bonds a focus/);
   assert.deepEqual([1, 2, 3].map(f => [bondingCost("spell", f), bondingCost("spirit", f), bondingCost("power", f)]), [[1, 2, 5], [2, 4, 10], [3, 6, 15]]);
   assert.equal(bondingCost("spell_lock", 1), 1);

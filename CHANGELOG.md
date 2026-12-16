@@ -3,6 +3,23 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.16.2 — 2026-12-16
+
+### Added
+- **An About page** (footer: About): thanks to the creators of Shadowrun and the writers and developers of every book
+  the app uses, with each book's credits as it prints them, and a special thanks to our tester tifakaboom.
+
+### Fixed
+- **The Rules check's links always go somewhere.** A line for the step already open now scrolls that step into view;
+  before, nothing seemed to happen. The note about an attribute beyond 1.5 × the racial maximum opens Attributes (it
+  opened Concept before finishing). Reported at the table.
+- **Magical Talent works** (Companion p.33). The spell edges let a character who isn't a full magician learn one spell
+  of the edge's category, at Force = starting Magic − 1, and it costs no Force Points. Before, the check refused the
+  spell. A second spell of the category, the wrong Force, or a Magical Talent edge on a character without Magic 1 or
+  more is an error. Reported at the table.
+- **The shop offers spells only to a full magician or a character with a spell talent** (core p.46). A physical adept
+  could buy any spell, and the check then called it an error. An adept's unspent Force Points note now says what they are for: bonding a weapon focus (p.124).
+
 ## 1.16.1 — 2026-12-14
 
 ### Fixed

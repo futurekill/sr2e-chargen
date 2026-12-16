@@ -15,7 +15,7 @@
   import { derive, injuryPenalty } from "../../../shared/derive.mjs";
   import { fresh } from "../lib/fresh.js";
   import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
-  import { applyOp, validate, karmaOptions, undoable, surgeryPreview, booksOf, priorityTable, freeContacts, withRacial, formMod, edgeMax, PLAY_GEAR, cardIds, cardEligible, magicAllowed, metatypeAllowed, CARD_TYPES, CATEGORIES, CATEGORY_NAMES, LETTERS, METATYPES, MAGIC_TYPES, MAGIC_NAMES, TRADITIONS, ATTRIBUTES, ATTR_NAMES, CUSTOM_SKILL_CATEGORIES, totemNames } from "../../../shared/creation.mjs";
+  import { applyOp, validate, karmaOptions, undoable, surgeryPreview, booksOf, priorityTable, freeContacts, withRacial, formMod, edgeMax, PLAY_GEAR, cardIds, cardEligible, magicAllowed, metatypeAllowed, CARD_TYPES, CATEGORIES, CATEGORY_NAMES, LETTERS, METATYPES, MAGIC_TYPES, MAGIC_NAMES, TRADITIONS, ATTRIBUTES, ATTR_NAMES, CUSTOM_SKILL_CATEGORIES, totemNames, spellTalents } from "../../../shared/creation.mjs";
   import { TABLES, racialProfile, metavariantNotes, metavariantFrom, ONI_SOURCE, qualityEffects, BP_NUYEN_TIERS } from "../../../shared/rules.mjs";
   import { BUYABLE, choiceSpec, defaultChoices, project, price, essenceOf, isCybereye, smallWeapon, limbTypeOf, pricedItems, bodyCostOf } from "../../../shared/purchase.mjs";
   import { saleQuoteOf, streetPrice, ratedStreetIndex, FENCE_STEPS, woundLevel, fenceValue } from "../../../shared/rules.mjs";
@@ -81,12 +81,14 @@
   let shopTimer, shopSeq = 0;
   // The picked Book while it is still on; a book since turned off means all of them again (menu and search agree).
   const shopBookNow = $derived(["sr2", ...booksOf(body)].includes(shopBook) ? shopBook : "");
+  // Spells only for a full magician (p.46) or a Magical Talent for spells (Companion p.33).
+  const shopTypes = $derived(sys.magic.type === "full_magician" || spellTalents(body.actor.items).size ? SHOP_TYPES : SHOP_TYPES.filter(t => t !== "spell"));
   const shopBooks = $derived(shopBookNow ? [shopBookNow] : ["sr2", ...booksOf(body)]);
   /** One page of the Resources shop; `offset` > 0 appends ("Show more"), so the whole list can be browsed. */
   async function shopPage(offset, mine) {
     const p = new URLSearchParams({ limit: "50", offset: String(offset), offerable: "creation" });
     for (const k of shopBooks) p.append("book", k);
-    for (const t of SHOP_TYPES) p.append("type", t);
+    for (const t of shopTypes) p.append("type", t);
     if (!shopQ.trim()) { shop = []; shopTotal = 0; shopBusy = false; return; }   // no search: the tree (ShopTree) browses
     p.set("q", shopQ.trim());
     shopBusy = true;
@@ -380,6 +382,13 @@
     try { sessionStorage.setItem(tabKeyName, id); } catch { /* private mode: the tab just isn't remembered */ }
     if (focus) document.getElementById(`tab-${id}`)?.focus();
   }
+  /** A Rules check line opens its tab and brings the panel into view, also when that tab is already open. */
+  function openProblem(p) {
+    checkOpen = false;
+    const id = p.step === "karma" && !finished ? "attributes" : (TAB_OF[p.step] ?? p.step);   // the Karma tab exists only after finishing
+    pick(id, true);
+    document.getElementById(`step-${id}`)?.scrollIntoView({ block: "start" });
+  }
   /** WAI-ARIA tabs: arrows move between tabs, Home and End jump to the ends. */
   function tabKey(ev) {
     const ids = tabs.map(([id]) => id), i = ids.indexOf(tab);
@@ -479,7 +488,7 @@
 {#snippet problemList(list)}
   <ul class="problems">
     {#each list as p, i (i)}
-      <li class={p.severity}><button type="button" class="plain" onclick={() => { checkOpen = false; pick(TAB_OF[p.step] ?? p.step, true); }} aria-label={`${p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}: open the ${p.step} step`}>{p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}</button> {p.text} <span class="cite">{p.cite.book === "sr2" ? "SR2" : bookAbbr(p.cite.book)} p.{p.cite.page}</span></li>
+      <li class={p.severity}><button type="button" class="plain" onclick={() => openProblem(p)} aria-label={`${p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}: open the ${p.step} step`}>{p.severity === "error" ? "Rule" : p.severity === "todo" ? "To do" : "Note"}</button> {p.text} <span class="cite">{p.cite.book === "sr2" ? "SR2" : bookAbbr(p.cite.book)} p.{p.cite.page}</span></li>
     {/each}
   </ul>
 {/snippet}
@@ -1043,7 +1052,7 @@
           {#if booksOf(body).length}<label><span>Book</span><select value={shopBookNow} onchange={(ev) => { shopBook = ev.currentTarget.value; searchShop(); }}><option value="">All my books</option>{#each ["sr2", ...booksOf(body)] as k (k)}<option value={k}>{catalogBookList.find(x => x.key === k)?.title ?? bookAbbr(k)}</option>{/each}</select></label>{/if}
         </div>
         {#if !shopQ.trim()}
-          {#key shopBooks.join()}<ShopTree books={shopBooks} types={SHOP_TYPES} typeName={TYPE_NAME} {bookAbbr} {nuyen} onadd={buy} />{/key}
+          {#key shopBooks.join() + shopTypes.length}<ShopTree books={shopBooks} types={shopTypes} typeName={TYPE_NAME} {bookAbbr} {nuyen} onadd={buy} />{/key}
         {:else}
         <ul class="shop" aria-busy={shopBusy}>
           {#each shop as e (e.id)}

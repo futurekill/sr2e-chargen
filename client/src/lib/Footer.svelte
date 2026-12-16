@@ -28,6 +28,7 @@
     <a href="/help">Help</a>
     <a href="/help/accessibility">Accessibility</a>
     <a href="/whats-new">What's new</a>
+    <a href="/about">About</a>
     <a href="/help/getting-started#problems">Report a problem</a>
   </nav>
   <p class="small muted">Hoi, chummer!{#if about}{" "}{about.app}{/if}{#if system}{" "}· rules: sr2e-foundryvtt v{system.version}{#if content.length > 1}{" "}· {content.length - 1} sourcebook modules{/if}{/if}</p>

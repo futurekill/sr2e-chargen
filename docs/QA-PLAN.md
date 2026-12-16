@@ -376,6 +376,17 @@ and the key.
       Life (Level 3). Choose it for a free contact: the row says 10,000¥; for a third contact, 5,000¥ for one of the three.
 - [ ] With a friend for life, the Companion can't be turned off. The printed sheet says "Friend for Life · Loyalty 3".
 
+## About page (1.16.2)
+- [ ] Signed out and signed in, the footer's About opens the About page: thanks, special thanks, and 12 books with
+      their writing and development credits.
+
+## Rules check links and adept spells (1.16.2)
+- [ ] With the Magic step open, click a Magic to-do in the Rules check: the page scrolls to the Magic step.
+- [ ] A physical adept with Magic 5 takes Magical Talent: Combat Spells: the shop offers Spells; one combat spell at
+      Force 4 is clean and spends no Force Points; a second combat spell is an error.
+- [ ] A physical adept's shop has no Spells; a full magician's does. An adept's unspent Force Points note names the
+      weapon focus (p.124).
+
 ## Implant blades (1.16.1)
 - [ ] Buy a Retractable Spur (core or Cybertechnology): the sheet's attacks show (Str)M with Unarmed Combat.
 

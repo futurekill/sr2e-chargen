@@ -111,6 +111,7 @@ function pages(docs, login) {
     // Help (docs/PLAN-help-footer.md 1): the index, a section, a section reached at an anchor, and signed out.
     { key: "help", url: "/help", title: /^Help · / },
     { key: "whats new", url: "/whats-new", title: /^What's new · / },
+    { key: "about", url: "/about", title: /^About · / },
     { key: "help section", url: "/help/npcs", title: /^NPCs · Help · / },
     { key: "help anchor", url: "/help/garage#mounts", title: /^The garage \(vehicles\) · Help · / },
     { key: "help signed out", url: "/help/getting-started", signedOut: true, title: /^Getting started · Help · / },

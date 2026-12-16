@@ -15,6 +15,7 @@
   import Catalog from "./pages/Catalog.svelte";
   import Help from "./pages/Help.svelte";
   import WhatsNew from "./pages/WhatsNew.svelte";
+  import About from "./pages/About.svelte";
   import { SECTIONS } from "./help/sections.js";
 
   let user = $state(null), ready = $state(false), down = $state("");
@@ -25,7 +26,7 @@
   const STATIC = { "/": "Library", "/catalog": "Catalog", "/account": "Account", "/admin": "Admin" };
   const helpId = $derived(route.path === "/help" ? "" : /^\/help\/([a-z0-9-]+)$/.exec(route.path)?.[1] ?? null);
   const helpTitle = $derived(helpId === "" ? "Help" : helpId ? `${SECTIONS.find(s => s.id === helpId)?.title ?? "Not found"} · Help` : null);
-  const title = $derived(!ready ? "" : down ? "Can't connect" : helpTitle ? helpTitle : route.path === "/whats-new" ? "What's new" : open.includes(route.path) ? (route.path === "/reset" ? "Reset your password" : "Redeem an invite")
+  const title = $derived(!ready ? "" : down ? "Can't connect" : helpTitle ? helpTitle : route.path === "/whats-new" ? "What's new" : route.path === "/about" ? "About" : open.includes(route.path) ? (route.path === "/reset" ? "Reset your password" : "Redeem an invite")
     : !user ? "Jack in" : docId ? page.title : STATIC[route.path] ?? "Nothing here");
   let lastPlace = null, announce = $state("");
   $effect(() => {
@@ -92,6 +93,8 @@
       <Redeem mode={route.path === "/reset" ? "reset" : "redeem"} onDone={async () => { await refresh(); go("/", { replace: true }); }} />
     {:else if route.path === "/whats-new"}
       <WhatsNew />
+    {:else if route.path === "/about"}
+      <About />
     {:else if helpId !== null}
       {#key helpId}<Help id={helpId || null} />{/key}
     {:else if !user}

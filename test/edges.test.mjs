@@ -114,3 +114,24 @@ test("point-based design (Companion p.20–21): Building Points price every part
   const { sheetModel } = await import("../server/sheet/model.mjs");
   assert.match(Object.fromEntries(sheetModel(b).header).Creation, /Point-based, 1\d\d of 100 Building Points/);
 });
+
+test("Magical Talent (Companion p.33): one spell of the edge's category at Force = starting Magic − 1, no Force Points; Magic 1 or more", () => {
+  const spell = (name) => catalog.entries.find(x => x.type === "spell" && x.book === "sr2" && x.name === name).id;
+  const prio = ["race:E", "magic:B", "attributes:C", "skills:A", "resources:D"].map(s => ({ op: "setPriority", category: s.split(":")[0], letter: s.split(":")[1] }));
+  let b = run(base(), [...prio, { op: "setMagic", type: "physical_adept" }]);
+  b = add(b, "Magical Talent: Combat Spells");
+  b = run(b, [{ op: "addItem", catalogId: spell("Mana Dart") }]);
+  const sid = rec(b, "Mana Dart"), magic = validate(b).magic;
+  b = run(b, [{ op: "setItem", itemId: sid, choices: { force: magic - 1 } }]);
+  let t = validate(b).problems.map(p => p.text).join("\n");
+  assert.doesNotMatch(t, /Mana Dart/, "the talent spell is legal");
+  assert.equal(validate(b).budgets.forcePoints.spent, 0, "innate: no Force Points");
+  b = run(b, [{ op: "setItem", itemId: sid, choices: { force: magic - 2 } }]);
+  assert.match(validate(b).problems.map(p => p.text).join("\n"), new RegExp(`Mana Dart: a Magical Talent spell's Force is the starting Magic − 1, so ${magic - 1}`));
+  b = run(b, [{ op: "setItem", itemId: sid, choices: { force: magic - 1 } }, { op: "addItem", catalogId: spell("Manaball") }, { op: "addItem", catalogId: spell("Invisibility") }]);
+  t = validate(b).problems.map(p => p.text).join("\n");
+  assert.match(t, /Manaball: Magical Talent gives one combat spell, no more/);
+  assert.match(t, /Invisibility: only a full magician learns spells \(or a character with Magical Talent for illusion spells/);
+  const mundane = add(run(base(), [...prio]), "Magical Talent: Astral Sight");
+  assert.ok(concept(mundane).some(x => /Magical Talent: Astral Sight: only a magically active character/.test(x)));
+});

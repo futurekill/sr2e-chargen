@@ -1178,9 +1178,15 @@ export function validate(body) {
 
   // Resources (p.46, p.137): what each bought thing needs.
   const spellIds = new Set(items.filter(i => i.type === "spell").map(i => i._id));
+  const talentIds = talentSpells(items, mtype);   // innate (SC p.33): no Force Points
+  for (const i of items) if (Object.hasOwn(MAGICAL_TALENTS, talentOf(i) ?? "") && magic < 1)
+    add("concept", "error", `${i.name}: only a magically active character (Magic 1 or more) takes a Magical Talent edge.`, 33, "sc");
   for (const i of items) {
     const c = body.creation.items[i._id]?.choices ?? {};
-    if (i.type === "spell" && mtype !== "full_magician") add("resources", "error", `${i.name}: only a full magician learns spells.`, 46);
+    if (i.type === "spell" && mtype !== "full_magician" && !talentIds.has(i._id))
+      add("resources", "error", spellTalents(items).has(i.system.category) ? `${i.name}: Magical Talent gives one ${i.system.category} spell, no more.` : `${i.name}: only a full magician learns spells (or a character with Magical Talent for ${i.system.category} spells, Companion p.33).`, 46);
+    if (talentIds.has(i._id) && (i.system.force ?? 0) !== magic - 1)
+      add("resources", "error", `${i.name}: a Magical Talent spell's Force is the starting Magic − 1, so ${magic - 1}.`, 33, "sc");
     // Adepts are magicians (p.124) and get Force Points (p.46); a physical adept's only useful focus is a weapon focus (p.124).
     if (i.type === "focus" && mtype === "none") add("resources", "error", `${i.name}: only a magician bonds a focus.`, 46);
     else if (i.type === "focus" && mtype === "physical_adept" && i.system.focusType !== "weapon") add("resources", "error", `${i.name}: a physical adept can use only a weapon focus.`, 124);
@@ -1259,7 +1265,7 @@ export function validate(body) {
   }
 
   // Budgets: the system's own chargenBudget, the call Foundry's panel makes (core p.44–46; M2d §1).
-  const spend = chargenBudget({ system: sys, items: pricedItems(items), table });   // limb options at their placement price (PLAN-M5j)
+  const spend = chargenBudget({ system: sys, items: pricedItems(items).map(i => talentIds.has(i._id) ? { ...i, system: { ...i.system, force: 0 } } : i), table });   // limb options at their placement price (PLAN-M5j)
   for (const p of spend.resources.vehicleProblems ?? []) add("resources", "error", p, 264);
   if ((points || pr.resources) && spend.resources.over) add("resources", "error", `${spend.resources.spent.toLocaleString("en-US")}¥ spent; ${points ? "the nuyen tier" : `Priority ${pr.resources}`} gives ${spend.resources.total.toLocaleString("en-US")}¥.`, 46);
   if (points && spend.buildingPoints) {   // the overrun blocks finishing (PLAN-M5h r1 #4)
@@ -1269,7 +1275,7 @@ export function validate(body) {
     for (const t of bp.problems) add("priorities", "error", t, 20, "sc");
   }
   if (mtype !== "none" && (points || pr.resources) && spend.forcePoints.remaining > 0)
-    add("resources", "warning", `${spend.forcePoints.remaining} Force Point${spend.forcePoints.remaining === 1 ? "" : "s"} unspent: only unspent nuyen carries into play.`, 47);
+    add("resources", "warning", `${spend.forcePoints.remaining} Force Point${spend.forcePoints.remaining === 1 ? "" : "s"} unspent: only unspent nuyen carries into play.${mtype === "physical_adept" ? " An adept spends them only to bond a weapon focus (p.124)." : ""}`, 47);
   if (spend.forcePoints.over) add("resources", "error", `${spend.forcePoints.spent} Force Points spent (spells' Force and foci bonding); ${mtype !== "none" ? `${points ? "The Building Points give" : `Priority ${pr.resources || "—"} gives`} ${spend.forcePoints.total}` : "only magicians receive Force Points"}.`, 46);
   if (pr.attributes) {
     if (spend.attributes.over) add("attributes", "error", `${spend.attributes.spent} Attribute Points spent; Priority ${pr.attributes} gives ${spend.attributes.total}.`, 45);
@@ -1287,6 +1293,20 @@ export function validate(body) {
     if (pb.used < magic) add("magic", "warning", `${magic - pb.used} power point${magic - pb.used === 1 ? "" : "s"} unspent.`, 124);
   }
   return { budgets: spend, essence, magic, problems, finishable: !problems.some(p => p.severity !== "warning") };
+}
+
+/** The Companion's Magical Talent edges (SC p.33), by catalog id: a spell talent's category, or null for the others. */
+const MAGICAL_TALENTS = { "2b1f0f6a9489cc0b": "combat", "566edc9ef96b2f97": "detection", "501c57b75b6f3e23": "health", "44d912bc4685d0f2": "illusion",
+  "1797966aedbd667b": "manipulation", "80025ecfcda2c4bd": null, "a4bfa90f814ae0e1": null, "e202246fd6322000": null };
+const talentOf = (i) => i.type === "quality" ? /\.([0-9a-f]{16})$/.exec(i._stats?.compendiumSource ?? "")?.[1] : undefined;
+/** The spell categories a character's Magical Talent edges let it learn without being a full magician. */
+export const spellTalents = (items) => new Set(items.map(talentOf).map(id => MAGICAL_TALENTS[id]).filter(Boolean));
+/** Which spells are a non-magician's talent spells: the first spell of each talent category (one each, SC p.33). */
+function talentSpells(items, mtype) {
+  if (mtype === "full_magician") return new Set();
+  const cats = spellTalents(items), out = new Set();
+  for (const i of items) if (i.type === "spell" && cats.has(i.system.category)) { out.add(i._id); cats.delete(i.system.category); }
+  return out;
 }
 
 export const CATEGORY_NAMES = { race: "Race", magic: "Magic", attributes: "Attributes", skills: "Skills", resources: "Resources" };
