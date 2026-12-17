@@ -184,6 +184,8 @@
     get(`/api/catalog/entries?type=quality&limit=100&offerable=creation${qb.split(",").map(k => `&book=${k}`).join("")}`).then(r => { if (!gone) qualityList = r.entries; }).catch(() => { /* the list stays empty */ });
   });
   const spells = $derived(bought.filter(x => x.r.type === "spell"));
+  // An ActiveSoft's skill (p.243): active skills only, the character's own first, then the core book's; Foundry stores the name.
+  const softSkills = $derived([...new Set([...ownSkills.filter(sk => sk.active).map(sk => sk.name), ...coreSkills.filter(e => e.category?.includes("active")).map(e => e.name).sort()])]);
   const ownSkills = $derived(Object.entries(body.creation.items).filter(([, r]) => r.type === "skill").map(([id, r]) => ({ id, name: r.name, active: r.snapshot?.category === "active" })));
   const melee = $derived(bought.filter(x => x.r.type === "weapon" && x.r.snapshot.weaponType === "melee"));
   const setChoice = (id, key, value) => change({ op: "setItem", itemId: id, choices: { [key]: value } });
@@ -713,6 +715,8 @@
                             <select value={x.r.choices.spell} disabled={finished} aria-label={ctlName(x, "spell")} onchange={(ev) => setChoice(x.id, "spell", ev.currentTarget.value)}><option value="">Choose…</option>{#each spells as sp2 (sp2.id)}<option value={sp2.id}>{sp2.r.name}</option>{/each}</select>
                           {:else if k === "skill" && (x.r.type === "adept_power" || x.r.type === "bioware")}
                             <select value={x.r.choices.skill} disabled={finished} aria-label={ctlName(x, "skill")} onchange={(ev) => setChoice(x.id, "skill", ev.currentTarget.value)}><option value="">Choose…</option>{#each ownSkills.filter(sk => x.r.type !== "bioware" || sk.active) as sk (sk.id)}<option value={sk.id}>{sk.name}</option>{/each}</select>
+                          {:else if k === "skill" && x.r.snapshot?.grantedSkillCategory === "active"}
+                            <select value={x.r.choices.skill} disabled={finished} aria-label={ctlName(x, "skill")} onchange={(ev) => setChoice(x.id, "skill", ev.currentTarget.value)}><option value="">Choose…</option>{#each [...new Set([x.r.choices.skill, ...softSkills].filter(Boolean))] as n (n)}<option value={n}>{n}</option>{/each}</select>
                           {:else if k === "device"}
                             <select value={x.r.choices.device} disabled={finished} aria-label={ctlName(x, "device")} onchange={(ev) => setChoice(x.id, "device", ev.currentTarget.value)}><option value="">Choose…</option>{#each Object.entries(body.creation.items).filter(([, r]) => r.type === "gear") as [gid, g] (gid)}<option value={gid}>{g.name}</option>{/each}</select>
                           {:else if k === "weapon"}

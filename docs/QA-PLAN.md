@@ -376,6 +376,11 @@ and the key.
       Life (Level 3). Choose it for a free contact: the row says 10,000¥; for a third contact, 5,000¥ for one of the three.
 - [ ] With a friend for life, the Companion can't be turned off. The printed sheet says "Friend for Life · Loyalty 3".
 
+## ActiveSoft skill list (1.16.4)
+- [ ] Buy an ActiveSoft: Skill is a list of active skills (no Build/Repair, no knowledge or language skills); the pick
+      survives a reload and shows on the Foundry export as the chip's skill.
+- [ ] A KnowSoft and a LinguaSoft still take any text.
+
 ## About page (1.16.2)
 - [ ] Signed out and signed in, the footer's About opens the About page: thanks, special thanks, and 12 books with
       their writing and development credits.

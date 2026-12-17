@@ -3,6 +3,12 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.16.4 — 2026-12-16
+
+### Changed
+- **An ActiveSoft's skill is a list, not a text box** (p.243): active skills only, the character's own first, then the
+  core book's. KnowSofts and LinguaSofts keep the text box: their skill can be anything. Asked for at the table.
+
 ## 1.16.3 — 2026-12-16
 
 ### Fixed
