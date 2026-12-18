@@ -9,7 +9,7 @@
  * unchanged; the app's own record sits beside it (`creation`).
  */
 import { TABLES, ratedRow, BP_NUYEN_TIERS, SHAPESHIFTER_PRIORITIES, humanFormMod, shapeshifterOf, qualityAudit, qualityEffects, bonusAttributeCost, attributeEdgeViolations, qualityRule, overstressPenalty, wareRule, placementFacts, OUTSIDE_LIMB_ESSENCE, racialProfile, metavariantFrom, isMetavariantItem, ONI_SOURCE, chargenBudget, damageUpdateFor, surgeryCategory, surgeryEssencePct, surgeonTN, karmaTransition, advancementOptions, saleQuoteOf, streetPrice, ratedStreetIndex, vehicleStreetIndex, fenceValue, startingMoney, startingKarmaPool, adeptPowerBudget, label, skillTiersFromAllocation, validateSkillAllocation } from "./rules.mjs";
-import { defaultChoices, isRecorder, deviceReason, isSimpleReplacement, TOXIN_EXHALER, EXHALER_TOXINS, checkChoices, offerReason, RATING_UP_TO_BODY, project, price, eyeRow, essenceOf, isCybereye, powerKeyOf, sensesOf, limbTypeOf, optionKindOf, pricedItems, limbModelOf, bodyIndexOfItems } from "./purchase.mjs";
+import { defaultChoices, isRecorder, deviceReason, isSimpleReplacement, TOXIN_EXHALER, EXHALER_TOXINS, checkChoices, offerReason, RATING_UP_TO_BODY, project, price, eyeRow, essenceOf, isCybereye, powerKeyOf, sensesOf, limbTypeOf, optionKindOf, pricedItems, limbModelOf, bodyIndexOfItems, softSkills } from "./purchase.mjs";
 import { derive, magicRating } from "./derive.mjs";
 
 export const SCHEMA = "sr2e-chargen-character", SCHEMA_VERSION = 1;
@@ -928,7 +928,19 @@ function fillLegacyRecords(b) {
   for (const [id, r] of Object.entries(b.creation.items)) {
     const sh = shells.get(id);
     if (!r.type && sh) Object.assign(r, { type: sh.type, name: sh.name, img: sh.img ?? null, source: sh._stats?.compendiumSource ?? null, flags: {} });
+    // A soft row made before 1.17.0 (quantity copies of one skill) becomes a list of chips. A finished character
+    // keeps its items as made: they are the play state (docs/PLAN-softs.md step 2).
+    if (!b.creation.finished && r.type === "gear" && r.snapshot?.category === "skillsoft" && r.choices && !Array.isArray(r.choices.skills)) {
+      r.choices.skills = softSkills(r.choices);
+      delete r.choices.quantity; delete r.choices.skill;
+    }
   }
+}
+/** Chip k (≥ 1) of a soft row: a fixed id from the record's, so a rebuild never changes it; a letter further on when a
+ * foreign item holds it. */
+function chipId(recordId, k, taken) {
+  for (const p of "stuvwxyz") { const id = p + k.toString(36) + recordId.slice(2); if (!taken.has(id)) return id; }
+  throw new Refusal("Too many items share this character's ids.");
 }
 /** Regenerate `actor.items` from the records: skills, bought items, and eye accessories as rows of their eye. */
 function rebuildItems(b) {
@@ -938,7 +950,7 @@ function rebuildItems(b) {
   const ids = Object.keys(recs).sort();
   const rows = new Map(), out = [];
   const builtIn = new Set(Object.values(recs).map(r => r.choices?.device).filter(d => d && Object.hasOwn(recs, d) && !deviceReason(recs[d])));
-  const devices = new Map();
+  const devices = new Map(), chips = [];
   for (const id of ids) {
     const r = recs[id];
     const { system, flags } = r.type === "skill" ? { system: skillSystem(r, int), flags: {} } : project(r, r.choices, recs);
@@ -952,6 +964,10 @@ function rebuildItems(b) {
     // An implant weapon's link to its implant, kept on the item so it survives export and import (PLAN-M5l r1 #3).
     if (r.pairedTo) flags.sr2e = { ...(flags.sr2e ?? {}), pairedItem: r.pairedTo };
     out.push({ _id: id, name: r.name, type: r.type, img: r.img, system, flags, effects: [], _stats: { compendiumSource: r.source } });
+    // A soft row: one item a chip, each granting its one skill (p.243); chip 0 is the record's own item.
+    if (r.type === "gear" && system.category === "skillsoft") softSkills(r.choices).slice(1).forEach((skill, j) =>
+      chips.push({ id, k: j + 1, item: { name: r.name, type: r.type, img: r.img, system: { ...structuredClone(system), grantedSkill: skill },
+        flags: { ...structuredClone(flags), sr2e: { ...(flags.sr2e ?? {}), chipOf: id } }, effects: [], _stats: { compendiumSource: r.source } } }));
   }
   for (const item of out) if (item.type === "cyberware" && (item.system.capacity ?? 0) > 0) item.system.modules = rows.get(item._id) ?? [];
   // A built-in device (core p.261): the option carries the device's normal price; Foundry prices it × 4.
@@ -968,8 +984,16 @@ function rebuildItems(b) {
       originalMax: maxes[item.system.attribute] ?? 6, gain: Number(item.system.attributeBonus) || 0 });
   // Items the app has no record of (a character made elsewhere, e.g. a Foundry pregen) are kept exactly as they are:
   // the rebuild never drops data it didn't make.
-  const foreign = b.actor.items.filter(i => !Object.hasOwn(recs, i._id));
+  // A soft's chips are always ours (flags.sr2e.chipOf): re-made from the records, never kept as foreign.
+  const before = b.actor.items.length;
+  const foreign = b.actor.items.filter(i => !Object.hasOwn(recs, i._id) && !i.flags?.sr2e?.chipOf);
+  const taken = new Set([...foreign, ...out].map(i => i._id));
+  for (const c of chips) { const cid = chipId(c.id, c.k, taken); taken.add(cid); out.push({ _id: cid, ...c.item }); }
+  out.sort((x, y) => (x._id < y._id ? -1 : x._id > y._id ? 1 : 0));
   b.actor.items = [...foreign, ...out];
+  // The Foundry export adds Unarmed Strike: 499 here keeps it inside the import's 500. Only growth is refused, so a
+  // character already over it can still remove things (docs/PLAN-softs.md 4b).
+  if (b.actor.items.length > MAX_ITEMS - 1 && b.actor.items.length > before) throw new Refusal(`A character holds at most ${MAX_ITEMS - 1} items.`);
   // Vehicles bought here become the system's receipts (S9), in id order; a character the app didn't make keeps its own.
   if (b.creation.vehicles) b.actor.system.chargen.vehicles = [...(b.creation.vehicleBase ?? []), ...Object.keys(b.creation.vehicles).sort().map(k => {
     const v = b.creation.vehicles[k];
@@ -1235,7 +1259,7 @@ export function validate(body) {
       }
     }
     if (["gear", "cyberware", "weapon", "armor"].includes(i.type) && Number(i.system.rating) > 6) add("resources", "error", `${i.name} is Rating ${i.system.rating}: no starting gear above 6.`, 44);
-    if (i.type === "gear" && i.system.category === "skillsoft" && !c.skill) add("resources", "todo", `${i.name}: name the skill on the chip.`, 243);
+    if (i.type === "gear" && i.system.category === "skillsoft" && i.system.grantedSkillCategory !== "data" && !i.system.grantedSkill) add("resources", "todo", `${i.name}: name the skill on the chip.`, 243);
   }
 
   // Contacts and extras (p.43–44), lifestyle (p.46), the allergy (p.46).

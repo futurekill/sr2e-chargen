@@ -17,7 +17,7 @@
   import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
   import { applyOp, validate, karmaOptions, undoable, surgeryPreview, booksOf, priorityTable, freeContacts, withRacial, formMod, edgeMax, PLAY_GEAR, cardIds, cardEligible, magicAllowed, metatypeAllowed, CARD_TYPES, CATEGORIES, CATEGORY_NAMES, LETTERS, METATYPES, MAGIC_TYPES, MAGIC_NAMES, TRADITIONS, ATTRIBUTES, ATTR_NAMES, CUSTOM_SKILL_CATEGORIES, totemNames, spellTalents } from "../../../shared/creation.mjs";
   import { TABLES, racialProfile, metavariantNotes, metavariantFrom, ONI_SOURCE, qualityEffects, BP_NUYEN_TIERS } from "../../../shared/rules.mjs";
-  import { BUYABLE, choiceSpec, defaultChoices, project, price, essenceOf, isCybereye, smallWeapon, limbTypeOf, pricedItems, bodyCostOf } from "../../../shared/purchase.mjs";
+  import { BUYABLE, choiceSpec, defaultChoices, project, price, softSkills, MAX_CHIPS, essenceOf, isCybereye, smallWeapon, limbTypeOf, pricedItems, bodyCostOf } from "../../../shared/purchase.mjs";
   import { saleQuoteOf, streetPrice, ratedStreetIndex, FENCE_STEPS, woundLevel, fenceValue } from "../../../shared/rules.mjs";
   import { garagePurchases, vehicleStreet } from "../../../shared/creation.mjs";
   import { vehiclePrice, vehicleActor, vehicleBooks } from "../../../shared/vehicle.mjs";
@@ -150,10 +150,12 @@
   const vehicles = $derived(Object.keys(body.creation.vehicles ?? {}).sort().map(k => ({ id: k, v: body.creation.vehicles[k].source, cost: body.creation.vehicles[k].cost ?? body.creation.vehicles[k].source.system?.cost, garage: !!body.creation.vehicles[k].garageId })));
   /** Every bought thing (eye accessories included), with what it costs and the Essence it takes. */
   const bought = $derived(Object.entries(body.creation.items).filter(([, r]) => r.type !== "skill" && r.type !== "quality").sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, r]) => {
-    const item = body.actor.items.find(i => i._id === id), projected = item ? { system: item.system, flags: item.flags } : project(r, r.choices, body.creation.items);
+    const soft = r.type === "gear" && r.snapshot?.category === "skillsoft";
+    // A soft row is priced as one chip × its chips (an item made before 1.17.0 still holds a quantity).
+    const item = body.actor.items.find(i => i._id === id), projected = item && !soft ? { system: item.system, flags: item.flags } : project(r, r.choices, body.creation.items);
     // A gear record built into a limb (R15) is priced inside its option: 0 here.
     const builtIn = !item && r.type === "gear" && Object.values(body.creation.items).some(o => o.choices?.device === id);
-    return { id, r, spec: choiceSpec(r), price: builtIn ? 0 : price(r, projected, body.actor.items), essence: item && r.type === "cyberware" ? Math.round(essenceOf(item, body.actor.items, body.actor.system.race) * 1000) / 1000 : null };   // to the thousandth, as the Rules check: no float noise (0.30000000000000004)
+    return { id, r, spec: choiceSpec(r), price: builtIn ? 0 : price(r, projected, body.actor.items) * (soft ? softSkills(r.choices).length : 1), essence: item && r.type === "cyberware" ? Math.round(essenceOf(item, body.actor.items, body.actor.system.race) * 1000) / 1000 : null };   // to the thousandth, as the Rules check: no float noise (0.30000000000000004)
   }));
   const eyes = $derived(bought.filter(x => isCybereye(x.r)));
   // What can be sold in play: gear, spare cyberware; an implant's weapon goes with its implant (PLAN-M5l).
@@ -185,7 +187,7 @@
   });
   const spells = $derived(bought.filter(x => x.r.type === "spell"));
   // An ActiveSoft's skill (p.243): active skills only, the character's own first, then the core book's; Foundry stores the name.
-  const softSkills = $derived([...new Set([...ownSkills.filter(sk => sk.active).map(sk => sk.name), ...coreSkills.filter(e => e.category?.includes("active")).map(e => e.name).sort()])]);
+  const softSkillNames = $derived([...new Set([...ownSkills.filter(sk => sk.active).map(sk => sk.name), ...coreSkills.filter(e => e.category?.includes("active")).map(e => e.name).sort()])]);
   const ownSkills = $derived(Object.entries(body.creation.items).filter(([, r]) => r.type === "skill").map(([id, r]) => ({ id, name: r.name, active: r.snapshot?.category === "active" })));
   const melee = $derived(bought.filter(x => x.r.type === "weapon" && x.r.snapshot.weaponType === "melee"));
   const setChoice = (id, key, value) => change({ op: "setItem", itemId: id, choices: { [key]: value } });
@@ -328,7 +330,7 @@
     if (gone) return;
     pick(from);   // the tab it was removed on
     await tick();
-    document.querySelector(`tr[data-item="${id}"] button[aria-label^="Remove "]`)?.focus();
+    document.querySelector(`tr[data-item="${id}"] > td:last-child button[aria-label^="Remove "]`)?.focus();   // the row's ✕, not a chip's
   }
   /** An op only the server can apply (it rolls dice: a gang's members, the finish): no local copy first. */
   function send(op) {
@@ -699,6 +701,25 @@
                         {/each}
                       {/if}
                       {#each Object.entries(x.spec) as [k, sp] (k)}
+                        {#if k === "skills"}
+                          <!-- A finished character keeps its items as made (a pre-1.17.0 item may hold copies): show those. -->
+                          {@const chips = finished ? body.actor.items.filter(i => i._id === x.id || i.flags?.sr2e?.chipOf === x.id).flatMap(i => Array(Math.max(1, i.system.quantity || 1)).fill(i.system.grantedSkill ?? "")) : softSkills(x.r.choices)}
+                          {@const setChip = (n, v) => setChoice(x.id, "skills", chips.map((c, j) => (j === n ? v : c)))}
+                          <!-- One skill a chip (p.243); Foundry gets one item a chip. -->
+                          <fieldset class="chips"><legend>{x.r.name} chips</legend>
+                            {#each chips as c, n (n)}
+                              <span class="chip">
+                                {#if x.r.snapshot?.grantedSkillCategory === "active"}
+                                  <select value={c} disabled={finished} aria-label={ctlName(x, `chip ${n + 1}`)} onchange={(ev) => setChip(n, ev.currentTarget.value)}><option value="">Choose…</option>{#each [...new Set([c, ...softSkillNames].filter(Boolean))] as nm (nm)}<option value={nm}>{nm}</option>{/each}</select>
+                                {:else}
+                                  <input value={c} maxlength="60" disabled={finished} aria-label={ctlName(x, `chip ${n + 1}`)} onchange={(ev) => setChip(n, ev.currentTarget.value)}>
+                                {/if}
+                                <button type="button" class="quiet" disabled={finished || chips.length < 2} aria-label={`Remove ${ctlName(x, `chip ${n + 1}`)}`} onclick={() => setChoice(x.id, "skills", chips.filter((_, j) => j !== n))}>✕</button>
+                              </span>
+                            {/each}
+                            <button type="button" class="quiet" disabled={finished || chips.length >= MAX_CHIPS} aria-label={`Add chip: ${ctlName(x, "chips")}`} onclick={() => setChoice(x.id, "skills", [...chips, ""])}>Add chip</button>
+                          </fieldset>
+                        {:else}
                         <label class="choice"><span>{CHOICE_NAME[k] ?? k}</span>
                           {#if k === "side"}
                             <select value={x.r.choices.side} disabled={finished} aria-label={ctlName(x, "side")} onchange={(ev) => setChoice(x.id, "side", ev.currentTarget.value)}><option value="">Choose…</option><option value="left">Left</option><option value="right">Right</option></select>
@@ -715,8 +736,6 @@
                             <select value={x.r.choices.spell} disabled={finished} aria-label={ctlName(x, "spell")} onchange={(ev) => setChoice(x.id, "spell", ev.currentTarget.value)}><option value="">Choose…</option>{#each spells as sp2 (sp2.id)}<option value={sp2.id}>{sp2.r.name}</option>{/each}</select>
                           {:else if k === "skill" && (x.r.type === "adept_power" || x.r.type === "bioware")}
                             <select value={x.r.choices.skill} disabled={finished} aria-label={ctlName(x, "skill")} onchange={(ev) => setChoice(x.id, "skill", ev.currentTarget.value)}><option value="">Choose…</option>{#each ownSkills.filter(sk => x.r.type !== "bioware" || sk.active) as sk (sk.id)}<option value={sk.id}>{sk.name}</option>{/each}</select>
-                          {:else if k === "skill" && x.r.snapshot?.grantedSkillCategory === "active"}
-                            <select value={x.r.choices.skill} disabled={finished} aria-label={ctlName(x, "skill")} onchange={(ev) => setChoice(x.id, "skill", ev.currentTarget.value)}><option value="">Choose…</option>{#each [...new Set([x.r.choices.skill, ...softSkills].filter(Boolean))] as n (n)}<option value={n}>{n}</option>{/each}</select>
                           {:else if k === "device"}
                             <select value={x.r.choices.device} disabled={finished} aria-label={ctlName(x, "device")} onchange={(ev) => setChoice(x.id, "device", ev.currentTarget.value)}><option value="">Choose…</option>{#each Object.entries(body.creation.items).filter(([, r]) => r.type === "gear") as [gid, g] (gid)}<option value={gid}>{g.name}</option>{/each}</select>
                           {:else if k === "weapon"}
@@ -725,6 +744,7 @@
                             <input value={x.r.choices[k]} maxlength="60" disabled={finished} aria-label={ctlName(x, k)} onchange={(ev) => setChoice(x.id, k, ev.currentTarget.value)}>
                           {/if}
                         </label>
+                        {/if}
                       {/each}
     {/snippet}
 
@@ -1244,6 +1264,11 @@
   .undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; margin: 0 0 .5rem; }
   .next { margin: 1.75rem 0 0; }
   .tabs .group { flex-basis: 100%; color: var(--muted); font-size: .85rem; }
+  fieldset.chips { display: grid; gap: .25rem; justify-items: start; border: 0; padding: 0; margin: 0; min-inline-size: 0; max-inline-size: 100%; }
+  /* A chip is its control and its ✕; the control shrinks so a 320px screen never scrolls sideways. */
+  fieldset.chips .chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; align-items: center; inline-size: 100%; }
+  fieldset.chips .chip > :first-child { inline-size: 100%; min-inline-size: 0; }
+  fieldset.chips legend { font-size: .8rem; color: var(--muted); padding: 0; }
   label.prio { display: grid; justify-items: center; gap: .15rem; cursor: pointer; }
   label.prio > span { font-size: .78rem; color: var(--muted); white-space: nowrap; }
   label.prio:has(input:checked) > span { color: var(--ink); font-weight: 700; }

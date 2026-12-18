@@ -12,6 +12,12 @@ const STRING_MAX = 60;
 const int = (lo, hi) => ({ kind: "int", lo, hi });
 const oneOf = (values) => ({ kind: "oneOf", values });
 const text = () => ({ kind: "text" });
+const texts = (lo, hi) => ({ kind: "texts", lo, hi });
+/** Soft chips a shop row holds (core p.243: one skill a chip). */
+export const MAX_CHIPS = 20;
+/** A skillsoft record's chip skills; a record made before 1.17.0 had `quantity` copies of one `skill`. */
+export const softSkills = (c = {}) => Array.isArray(c.skills) ? c.skills
+  : [c.skill ?? "", ...Array(Math.min(MAX_CHIPS, Math.max(1, Number(c.quantity) || 1)) - 1).fill("")];
 const isEyeAccessory = (e) => !!eyeAccessoryKind(e.flags, e.source);
 const isCybereye = (rec) => rec.type === "cyberware" && (rec.snapshot.capacity ?? 0) > 0;
 
@@ -25,7 +31,8 @@ export function choiceSpec(rec, { inPlay = false } = {}) {
     case "weapon": return { quantity: int(1, 20), ...(s.costPerStrengthMin > 0 ? { strengthMinimum: int(1, 6) } : {}) };
     case "armor": return { quantity: int(1, 5) };
     case "gear":
-      if (s.category === "skillsoft") return { quantity: int(1, 1000), rating: int(1, top), skill: text() };
+      // One skill a chip (p.243): in play one chip a purchase; at creation a row holds several chips of one rating.
+      if (s.category === "skillsoft") return inPlay ? { rating: int(1, top), skill: text() } : { rating: int(1, top), skills: texts(1, MAX_CHIPS) };
       return { quantity: int(1, 1000), ...(s.costPerRating > 0 ? { rating: int(1, top) } : rows.length > 1 ? { rating: oneOf(rows) } : {}) };
     case "ammo": return { bundles: int(1, 100) };
     // Grades (SSC p.98; PLAN-M5f): at creation only, never for Shadowtech's cyberware (p.40); the SSC must be on (validate).
@@ -77,6 +84,7 @@ export function defaultChoices(rec, opts) {
   const s = rec.snapshot, out = {};
   for (const [k, spec] of Object.entries(choiceSpec(rec, opts))) {
     if (spec.kind === "text") out[k] = "";
+    else if (spec.kind === "texts") out[k] = [""];
     else if (k === "rating") out[k] = spec.kind === "oneOf" ? spec.values.find(v => v >= (s.rating || 1)) ?? spec.values[0] : Math.min(spec.hi, Math.max(spec.lo, s.rating || 1));
     else if (k === "force") out[k] = Math.max(1, s.force || 1);
     else if (k === "points") out[k] = spec.values.includes(s.pointValue) ? s.pointValue : spec.values[0];
@@ -97,6 +105,12 @@ export function checkChoices(rec, choices, opts) {
     const v = Object.hasOwn(choices, k) ? choices[k] : rec.choices?.[k] ?? (k === "grade" ? "standard" : defaultChoices(rec, opts)[k]);
     if (sp.kind === "int" && !(Number.isInteger(v) && v >= sp.lo && v <= sp.hi)) return { reason: `${rec.name}: ${k} is a whole number from ${sp.lo} to ${sp.hi}.` };
     if (sp.kind === "oneOf" && !sp.values.includes(v)) return { reason: `${rec.name}: ${k} is one of ${sp.values.join(", ")}${opts?.inPlay ? "" : " (no starting gear above 6, p.44)"}.` };
+    if (sp.kind === "texts") {
+      if (!Array.isArray(v) || v.length < sp.lo || v.length > sp.hi || v.some(t => typeof t !== "string")) return { reason: `${rec.name}: ${k} is a list of ${sp.lo} to ${sp.hi} names.` };
+      const t = v.map(x => x.replace(/\s+/g, " ").trim());
+      if (t.some(x => x.length > STRING_MAX)) return { reason: `${rec.name}: each of ${k} is at most ${STRING_MAX} characters.` };
+      out[k] = t; continue;
+    }
     if (sp.kind === "text") {
       if (typeof v !== "string") return { reason: `${rec.name}: ${k} is text.` };
       const t = v.replace(/\s+/g, " ").trim();
@@ -329,7 +343,7 @@ export function project(rec, c, recs = {}) {
   if (rec.type === "armor") s.equipped = true;   // armor bought at creation is worn (docs/PLAN-sheet.md, r1 #4)
   if ("rating" in c) s.rating = c.rating;
   if ("strengthMinimum" in c) s.strengthMinimum = c.strengthMinimum;
-  if (rec.type === "gear" && s.category === "skillsoft") s.grantedSkill = c.skill;
+  if (rec.type === "gear" && s.category === "skillsoft") { s.grantedSkill = c.skill ?? softSkills(c)[0]; s.quantity = 1; }   // a creation row's chip 0; rebuildItems makes the rest
   if (rec.type === "ammo") {
     s.quantity = c.bundles * (rec.snapshot.quantity || 1);
     flags.sr2e = { ...(flags.sr2e ?? {}), acquiredListValue: c.bundles * (rec.snapshot.cost || 0) };

@@ -200,7 +200,7 @@ test("partition: every item is exactly one row (a cyber weapon's Weapons line is
   const refs = new Set(m.rowIds.attacks.filter(id => m.detail.weapons[id].ref));
   ["skills", "spells", "cyberware", "bioware"].forEach(k => m.rowIds[k].forEach(add));
   m.rowIds.attacks.filter(id => !refs.has(id)).forEach(add);
-  [...m.record.armorGear, ...m.record.gameNotes, ...m.contacts].forEach(r => add(r.id));
+  [...m.record.armorGear, ...m.record.gameNotes, ...m.contacts].forEach(r => (r.ids ?? [r.id]).forEach(add));   // a soft row stands for its chips
   Object.values(m.record.slots).flat().forEach(p => add(p.id));
   if (m.record.deck?.id) add(m.record.deck.id);
   for (const i of b.actor.items) assert.equal(seen.get(i._id), 1, `${i.type} ${i.name}`);
@@ -216,9 +216,12 @@ test("program sizes come from Foundry's deriveProgram; a size that differs by se
   assert.match(programSizeText(attack), new RegExp(`^${core} \\(VR2\\.0: ${vr2}`));
 });
 
-test("softs: the row names the chip's skill or topic and keeps both rating and count", () => {
-  const b = body("Glitch"), soft = (n, skill, rating, quantity) => ({ _id: `so${n.padEnd(14, "0")}`, name: n, type: "gear", system: { category: "skillsoft", grantedSkill: skill, rating, quantity } });
-  b.actor.items.push(soft("ActiveSoft", "Pistols", 3, 1), soft("LinguaSoft", "Japanese", 6, 2), soft("KnowSoft", "", 3, 1));
-  const rows = sheetModel(b).record.armorGear.map(r => r.cells);
-  assert.deepEqual(rows.filter(r => /Soft/.test(r[0])), [["ActiveSoft: Pistols", "R3"], ["LinguaSoft: Japanese", "R6 ×2"], ["KnowSoft", "R3"]]);
+test("softs: one row a name and rating, naming each chip's skill; a pre-1.17.0 stack keeps its count", () => {
+  const b = body("Glitch"), soft = (id, n, skill, rating, quantity = 1) => ({ _id: id.padEnd(16, "0"), name: n, type: "gear", system: { category: "skillsoft", grantedSkill: skill, rating, quantity } });
+  b.actor.items.push(soft("so1", "ActiveSoft", "Pistols", 3), soft("so2", "ActiveSoft", "Stealth", 3), soft("so3", "ActiveSoft", "Athletics", 4),
+    soft("so4", "LinguaSoft", "Japanese", 6, 2), soft("so5", "KnowSoft", "", 3));
+  const m = sheetModel(b), rows = m.record.armorGear.filter(r => /Soft/.test(r.cells[0]));
+  assert.deepEqual(rows.map(r => r.cells), [["ActiveSoft: Pistols, Stealth", "R3"], ["ActiveSoft: Athletics", "R4"], ["LinguaSoft: Japanese ×2", "R6"], ["KnowSoft: —", "R3"]]);
+  assert.deepEqual(rows[0].ids, ["so1".padEnd(16, "0"), "so2".padEnd(16, "0")]);
+  assert.deepEqual(m.gear.filter(r => /Soft/.test(r[0])).map(r => r.slice(0, 2)), rows.map(r => r.cells));
 });

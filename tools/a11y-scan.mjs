@@ -98,7 +98,7 @@ function pages(docs, login) {
     { key: "account", url: "/account", title: /^Account · /, saveFocus: [["Theme", "ArrowDown"], ["Use an easy-to-read font", "Space"]] },
     { key: "admin", url: "/admin", title: /^Admin · / },
     { key: "draft", url: doc(docs.draft), title: /^Run notes · /, open: true },
-    ...tabs(docs.creating, ["concept", "priorities", "metatype", "magic", "attributes", "skills", "resources", "finish", "card"]).map(p => ({ ...p, title: /^Whisper Two · /, ...(p.tab === "magic" ? { expect: ["Totem"] } : {}), ...(p.tab === "resources" ? { act: startPurchase, expect: ["Qty", "Rating"] } : {}) })),
+    ...tabs(docs.creating, ["concept", "priorities", "metatype", "magic", "attributes", "skills", "resources", "finish", "card"]).map(p => ({ ...p, title: /^Whisper Two · /, ...(p.tab === "magic" ? { expect: ["Totem"] } : {}), ...(p.tab === "resources" ? { act: startPurchase, expect: ["Rating"] } : {}) })),
     ...tabs(docs.finished, ["karma", "nuyen", "condition"]).map(p => ({ ...p, title: /^Razor/ })),
     { key: "vehicle", url: doc(docs.vehicle), title: /^Getaway · / },
     { key: "design sedan", url: doc(docs.sedan), title: /^Sedan · /, open: true, expect: ["Occupants, driver included", "Tires (p.146)", "Handling track", "Drive-by-wire's +10% split"],
@@ -149,7 +149,7 @@ async function openFirstEntry(p) {
   await p.evaluate(() => document.querySelector('li.entry [aria-expanded="false"]')?.click());
   await settle(p);
 }
-/** A purchase with choices (ActiveSoft: quantity, rating, skill), started from the shop's search (r1 #7). */
+/** A purchase with choices (ActiveSoft: rating and its chips, 1.17.0), started from the shop's search (r1 #7). */
 async function startPurchase(p) {
   // The shop's tree first (1.9.0): open a type and a category, so the scan sees its branches and items.
   for (const label of ["Weapon", "Firearms"]) {
@@ -162,14 +162,15 @@ async function startPurchase(p) {
   await settle(p);
   await p.evaluate(() => { const li = [...document.querySelectorAll("ul.shop li")].find(l => l.querySelector(".name")?.textContent.trim() === "ActiveSoft"); li?.querySelector("button")?.click(); });
   await settle(p);
-  // Its row carries the item's own choices: quantity, rating and the skill on the chip (r2 #4).
+  // Its row carries the item's own choices: the rating and a chip list, each chip's skill (r2 #4, 1.17.0).
   const row = await p.evaluate(() => {
     const tr = [...document.querySelectorAll("tr")].find(r => r.textContent.trim().startsWith("ActiveSoft"));
     // A label counts only with an enabled control inside it (r3 #2).
     return tr ? [...tr.querySelectorAll("label")].filter(l => l.querySelector("input:enabled, select:enabled")).map(l => l.textContent.trim().split(/\s/)[0]) : null;
   });
   if (!row) fail("character resources", "coverage", "the ActiveSoft purchase panel did not open");
-  else for (const want of ["Qty", "Rating", "Skill"]) if (!row.includes(want)) fail("character resources", "coverage", `the ActiveSoft row has no ${want} control`);
+  else for (const want of ["Rating"]) if (!row.includes(want)) fail("character resources", "coverage", `the ActiveSoft row has no ${want} control`);
+  if (!(await p.$("fieldset.chips select:enabled"))) fail("character resources", "coverage", "the ActiveSoft row has no chip skill control");
   // Removing it offers Undo, which brings the row back with its choices and gives its button the focus (1.14.0).
   // Every ActiveSoft row (the themes share one character, so each theme adds one).
   const values = () => p.evaluate(() => [...document.querySelectorAll("tr")].filter(r => r.textContent.trim().startsWith("ActiveSoft")).map(tr => [...tr.querySelectorAll("input, select")].map(i => i.value).join("|")));

@@ -30,7 +30,8 @@ const vehicleBody = { oneOf: [
 const FIELD = { books: { type: "array", maxItems: 20, uniqueItems: true, items: { type: "string", pattern: "^[a-z0-9-]{1,16}$" } }, string: { type: "string", maxLength: 20000 }, boolean: { type: "boolean" }, integer: { type: "integer", minimum: -1000, maximum: 1000 },
   // A purchase's choices: a few small values; the reducer checks the keys and values per item type (PLAN-M2c §1).
   choices: { type: "object", maxProperties: 4, propertyNames: { pattern: "^[a-zA-Z]{1,20}$" },
-    additionalProperties: { anyOf: [{ type: "integer", minimum: 0, maximum: 1000 }, { type: "string", maxLength: 60 }] } },
+    additionalProperties: { anyOf: [{ type: "integer", minimum: 0, maximum: 1000 }, { type: "string", maxLength: 60 },
+      { type: "array", maxItems: 20, items: { type: "string", maxLength: 60 } }] } },   // a soft row's chips (docs/PLAN-softs.md)
   // Followers' five archetypes (docs/PLAN-M2d.md): at most five short names.
   // Nuyen after creation (docs/PLAN-M4b.md): whole nuyen within the reducer's bounds.
   money: { type: "integer", minimum: 0, maximum: 10000000 }, signedMoney: { type: "integer", minimum: -10000000, maximum: 10000000 },

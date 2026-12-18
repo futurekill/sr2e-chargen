@@ -105,7 +105,7 @@ export function sheetModel(body) {
     }),
     cyberware: of("cyberware").map(i => [plain(i.name) + (i.system.modules?.length ? ` (${i.system.modules.map(m => plain(m.name)).join(", ")})` : "") + (i.system.installed === false ? " (spare, not installed)" : ""),
       i.system.rating ? `R${i.system.rating}` : "", `Ess ${num(essenceOf(i, items, sys.race))}`, cite(i.system)]),
-    gear: [...of("weapon"), ...of("armor"), ...of("gear"), ...of("ammo")].map(i => [plain(i.name),
+    gear: withSofts([...of("weapon"), ...of("armor"), ...of("gear"), ...of("ammo")]).map(i => i.soft ? [i.name, i.value, "", cite(i.items[0].system)] : [plain(i.name),
       i.type === "ammo" ? `${i.system.quantity} rds` : i.system.quantity > 1 ? `×${i.system.quantity}` : i.system.rating ? `R${i.system.rating}` : "",
       i.type === "armor" ? `${i.system.ballistic}/${i.system.impact}` : "", cite(i.system)]),
     spells: of("spell").map(i => [plain(i.name), `F${i.system.force}`, plain(`${cap(i.system.category ?? "")} · ${i.system.drainCode ?? ""}`, 80), cite(i.system)]),
@@ -246,9 +246,9 @@ function recordPartition(d, items, sys) {
   const slots = Object.fromEntries(PERSONA.map(a => [a, !deck ? [] : items.filter(i => i.type === "program" && i.system.loaded && i.name.toLowerCase().startsWith(a))
     .sort((x, y) => (y.system.rating ?? 0) - (x.system.rating ?? 0)).slice(0, 2)]));
   const slotIds = new Set(Object.values(slots).flat().map(i => i._id));
-  const armorGear = [...items.filter(i => i.type === "armor"), ...items.filter(i => i.type === "gear" && i._id !== deck?.id)].map(i => ({ id: i._id,
-    cells: i.system.category === "skillsoft" ? softCells(i.name, i.system)
-      : [plain(i.name), i.type === "armor" ? `${i.system.ballistic}/${i.system.impact}` : i.system.quantity > 1 ? `×${i.system.quantity}` : i.system.rating ? `R${i.system.rating}` : ""] }));
+  const armorGear = withSofts([...items.filter(i => i.type === "armor"), ...items.filter(i => i.type === "gear" && i._id !== deck?.id)]).map(i => i.soft
+    ? { id: i.items[0]._id, ids: i.items.map(x => x._id), cells: [i.name, i.value] } : ({ id: i._id,
+    cells: [plain(i.name), i.type === "armor" ? `${i.system.ballistic}/${i.system.impact}` : i.system.quantity > 1 ? `×${i.system.quantity}` : i.system.rating ? `R${i.system.rating}` : ""] }));
   const OWN = new Set(["skill", "spell", "cyberware", "bioware", "contact", "armor", "gear"]);
   const kind = { ammo: 0, program: 1, lifestyle: 2, weapon: 3, focus: 4, adept_power: 5, quality: 6 };
   const extra = items.filter(i => !OWN.has(i.type) && !(attackIds.has(i._id) && i.type === "weapon") && !slotIds.has(i._id))
@@ -256,9 +256,23 @@ function recordPartition(d, items, sys) {
   const gameNotes = extra.map(i => ({ id: i._id, cells: [plain(i.name), plain(gameNote(i, items), 120)] }));
   return { armorGear, gameNotes, deck, slots: Object.fromEntries(PERSONA.map(a => [a, slots[a].map(i => ({ id: i._id, name: plain(i.name), rating: i.system.rating ?? 0, core: deriveProgram(i.name, i.system, {}).size, full: programSizeText(i) }))])) };
 }
-/** A soft's row names what it holds (its skill or topic) and shows rating and count together. */
-const softCells = (name, s) => [plain(s.grantedSkill ? `${name}: ${s.grantedSkill}` : name),
-  [s.rating ? `R${s.rating}` : "", s.quantity > 1 ? `×${s.quantity}` : ""].filter(Boolean).join(" ")];
+/** Skillsoft chips of one name and rating become one row that names each chip's skill ("ActiveSoft: Pistols,
+ * Stealth", "R3"); an item made before 1.17.0 holds several copies and keeps its count ("Pistols ×3"). The row stands
+ * where its first chip was; every other item passes through. */
+export function withSofts(list) {
+  const groups = new Map(), out = [];
+  for (const i of list) {
+    if (i.type !== "gear" || i.system?.category !== "skillsoft") { out.push(i); continue; }
+    const key = `${i.name}\u0000${i.system.rating ?? 0}\u0000${i._stats?.compendiumSource ?? ""}\u0000${i.system.citation?.book ?? ""}`;   // one book a row: one citation
+    if (!groups.has(key)) { const g = { soft: true, items: [] }; groups.set(key, g); out.push(g); }
+    groups.get(key).items.push(i);
+  }
+  for (const g of groups.values()) {
+    const s = g.items[0].system, names = g.items.map(i => (i.system.grantedSkill || "—") + (i.system.quantity > 1 ? ` ×${i.system.quantity}` : ""));
+    Object.assign(g, { name: plain(`${g.items[0].name}: ${names.join(", ")}`), value: s.rating ? `R${s.rating}` : "" });
+  }
+  return out;
+}
 function gameNote(i, items) {
   const s = i.system ?? {};
   switch (i.type) {

@@ -376,6 +376,14 @@ and the key.
       Life (Level 3). Choose it for a free contact: the row says 10,000¥; for a third contact, 5,000¥ for one of the three.
 - [ ] With a friend for life, the Companion can't be turned off. The printed sheet says "Friend for Life · Loyalty 3".
 
+## Soft chips (1.17.0)
+- [ ] Buy an ActiveSoft. Choose a skill, "+ Add chip", choose a second; reload: both stay. The price doubles.
+- [ ] ✕ on chip 1 removes only that chip; the last chip's ✕ is disabled. 20 chips: "+ Add chip" is disabled.
+- [ ] A KnowSoft's chips are text boxes.
+- [ ] Print the Record Sheet and Classic: one line "ActiveSoft: Firearms, Stealth", R1.
+- [ ] Export to Foundry: one item per chip, each with its skill; slot two and see both skills on the Skills tab.
+- [ ] An unfinished character made before 1.17.0 with "ActiveSoft ×3": three chips, the first named.
+
 ## Softs on the sheet (1.16.5)
 - [ ] Buy an ActiveSoft (Pistols, R3), a KnowSoft and a LinguaSoft ×2; print the Record Sheet. Each row reads
   "ActiveSoft: Pistols · R3", the LinguaSoft shows "R6 ×2"; a soft with no skill shows only its name and rating.

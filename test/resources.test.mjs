@@ -104,13 +104,49 @@ test("refused at creation: no fixed price, limb options, vehicles, sourcebooks",
   assert.throws(() => start([{ op: "addItem", catalogId: core("Firearms") }]), /Skills step/);
 });
 
-test("skillsofts: the rating is a choice, the category is the entry's, the chip names its skill", () => {
+test("skillsofts: the rating is a choice, the category is the entry's, one item a chip naming its skill (p.243)", () => {
   let b = start(buy("ActiveSoft"));
   assert.match(texts(b), /ActiveSoft: name the skill on the chip/);
-  b = set(b, "ActiveSoft", { rating: 4, skill: "Pistols" });
+  b = set(b, "ActiveSoft", { rating: 4, skills: ["Pistols"] });
   assert.deepEqual([item(b, "ActiveSoft").system.grantedSkill, item(b, "ActiveSoft").system.grantedSkillCategory, item(b, "ActiveSoft").system.rating], ["Pistols", "active", 4]);
   assert.throws(() => set(b, "ActiveSoft", { grantedSkillCategory: "language" }), /no choice/);
-  assert.ok(validate(b).budgets.resources.spent > 0);
+  assert.throws(() => set(b, "ActiveSoft", { quantity: 3 }), /no choice/, "a row holds chips, not copies");
+  const one = validate(b).budgets.resources.spent;
+  assert.ok(one > 0);
+  // Three chips in one row: three items, each its own skill, the rating shared; three times the price.
+  b = set(b, "ActiveSoft", { skills: ["Pistols", " Stealth ", ""] });
+  const chips = b.actor.items.filter(i => i.name === "ActiveSoft");
+  assert.deepEqual(chips.map(i => [i.system.grantedSkill, i.system.rating, i.system.quantity]), [["Pistols", 4, 1], ["Stealth", 4, 1], ["", 4, 1]]);
+  assert.equal(new Set(chips.map(i => i._id)).size, 3);
+  assert.ok(chips.slice(1).every(i => i.flags.sr2e.chipOf === idOf(b, "ActiveSoft")));
+  assert.equal(validate(b).budgets.resources.spent, 3 * one);
+  assert.equal(texts(b).match(/ActiveSoft: name the skill on the chip/g).length, 1, "the unnamed chip");
+  // A rebuild re-makes the chips with the same ids, never duplicates them; removing the row takes them all.
+  const again = applyOp(b, { op: "setName", name: "Razor" }, lookup), more = applyOp(b, { op: "addItem", catalogId: core("Jammer") }, lookup);
+  assert.deepEqual(more.actor.items.filter(i => i.name === "ActiveSoft").map(i => i._id), chips.map(i => i._id));
+  assert.equal(again.actor.items.length, b.actor.items.length);
+  b = applyOp(b, { op: "removeItem", itemId: idOf(b, "ActiveSoft") }, lookup);
+  assert.equal(item(b, "ActiveSoft"), undefined);
+  // Bounds: 1 to 20 chips.
+  b = start(buy("KnowSoft"));
+  assert.throws(() => set(b, "KnowSoft", { skills: [] }), /1 to 20/);
+  assert.throws(() => set(b, "KnowSoft", { skills: Array(21).fill("Biology") }), /1 to 20/);
+  assert.throws(() => set(b, "KnowSoft", { skills: [7] }), /1 to 20/);
+});
+
+test("skillsofts made before 1.17.0: quantity copies of one skill become that many chips; a finished character keeps its items", () => {
+  let b = start(buy("ActiveSoft", "LinguaSoft"));
+  const id = idOf(b, "ActiveSoft"), r = b.creation.items[id];
+  r.choices = { quantity: 3, rating: 2, skill: "Pistols" };   // as 1.16.x stored it
+  b.creation.items[idOf(b, "LinguaSoft")].choices = { quantity: 999, rating: 1, skill: "Japanese" };
+  const fin = structuredClone(b); fin.creation.finished = "2026-12-01";
+  b = applyOp(b, { op: "setName", name: "Razor" }, lookup);   // any operation migrates
+  b = applyOp(b, { op: "addItem", catalogId: core("Jammer") }, lookup);
+  assert.deepEqual(b.creation.items[id].choices, { rating: 2, skills: ["Pistols", "", ""] });
+  assert.deepEqual(b.actor.items.filter(i => i.name === "ActiveSoft").map(i => i.system.grantedSkill), ["Pistols", "", ""]);
+  assert.equal(b.actor.items.filter(i => i.name === "LinguaSoft").length, 20, "at most 20 chips a row");
+  const f = applyOp(fin, { op: "setName", name: "Razor" }, lookup);
+  assert.deepEqual(f.creation.items[id].choices, { quantity: 3, rating: 2, skill: "Pistols" }, "finished: untouched");
 });
 
 test("a spell category focus bonds to one category of spells: 3 × Force Points, Force × 75,000¥ (core p.137, p.263)", async () => {

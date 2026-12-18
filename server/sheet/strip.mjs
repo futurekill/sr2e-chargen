@@ -3,7 +3,7 @@
  * book's ATTRIBUTES, CONDITION MONITOR and WEAPONS / SPELLS / NOTES boxes, filled from a character or an NPC document.
  * The notes box takes whole lines; the rest continues after the strips, never cut.
  */
-import { sheetModel, plain, weaponFields, weaponLine } from "./model.mjs";
+import { sheetModel, plain, weaponFields, weaponLine, withSofts } from "./model.mjs";
 import { npcView, npcActor } from "../../shared/npc.mjs";
 import { ATTR_NAMES } from "../../shared/creation.mjs";
 import { recordKit, attributesBox, monitorBox, restAfter } from "./record.mjs";
@@ -46,7 +46,7 @@ function characterStrip(body) {
     list("Cyberware", m.cyberware.map(([n, r]) => `${n}${r ? ` ${r}` : ""}`)),
     list("Bioware", (m.bioware ?? []).map(([n, r]) => `${n}${r ? ` ${r}` : ""}`)),
     list("Edges and Flaws", (m.qualities ?? []).map(([n, v]) => `${n} ${v}`)),
-    list("Gear", body.actor.items.filter(i => ["armor", "gear", "ammo"].includes(i.type)).map(i => plain(i.name) + (i.type === "ammo" ? ` ${i.system.quantity} rds` : i.system.quantity > 1 ? ` ×${i.system.quantity}` : i.system.rating ? ` R${i.system.rating}` : ""))),
+    list("Gear", withSofts(body.actor.items.filter(i => ["armor", "gear", "ammo"].includes(i.type))).map(i => i.soft ? `${i.name} ${i.value}` : plain(i.name) + (i.type === "ammo" ? ` ${i.system.quantity} rds` : i.system.quantity > 1 ? ` ×${i.system.quantity}` : i.system.rating ? ` R${i.system.rating}` : ""))),
     list("Vehicles", (m.vehicleStats ?? []).map(v => v.name)),
     m.notes
   ].filter(Boolean);

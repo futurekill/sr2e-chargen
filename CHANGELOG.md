@@ -3,6 +3,21 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.17.0 — 2026-12-18
+
+### Changed
+- **One shop row holds several soft chips** (p.243: one skill a chip). A skillsoft row has a rating and a list of
+  chips: "+ Add chip" adds one, ✕ removes one; an ActiveSoft chip picks its skill from the list, a KnowSoft or
+  LinguaSoft chip takes any name. The row costs one chip's price per chip. Foundry gets one item per chip, each
+  granting its own skill, so each chip slots and counts against the Skillwires as the book says. Asked for at the
+  table.
+- **The sheet prints a row's chips on one line**: "ActiveSoft: Firearms, Stealth" · R3, on every sheet style and
+  the character strip.
+- The quantity box is gone from soft rows: three copies of one chip granted the skill once. An unfinished character's
+  old row (quantity 3, one skill) becomes three chips, the first named, two to name; a row above 20 becomes 20 chips
+  (nothing is paid before the character is finished). Finished characters keep their items as they are.
+- In play, buying a soft buys one chip (no quantity).
+
 ## 1.16.5 — 2026-12-18
 
 ### Fixed
