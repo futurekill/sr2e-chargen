@@ -3,6 +3,13 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.16.5 — 2026-12-18
+
+### Fixed
+- **Softs on the PDF sheet name their skill or topic** ("ActiveSoft: Pistols", "R3"). The row showed only the name and
+  the count, so a player could not tell the chips apart. It now shows the rating too, and the count when there is
+  more than one. Reported at the table.
+
 ## 1.16.4 — 2026-12-16
 
 ### Changed

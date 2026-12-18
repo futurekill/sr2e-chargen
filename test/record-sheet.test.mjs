@@ -215,3 +215,10 @@ test("program sizes come from Foundry's deriveProgram; a size that differs by se
   assert.notEqual(core, vr2, "the fixture differs under VR2.0");
   assert.match(programSizeText(attack), new RegExp(`^${core} \\(VR2\\.0: ${vr2}`));
 });
+
+test("softs: the row names the chip's skill or topic and keeps both rating and count", () => {
+  const b = body("Glitch"), soft = (n, skill, rating, quantity) => ({ _id: `so${n.padEnd(14, "0")}`, name: n, type: "gear", system: { category: "skillsoft", grantedSkill: skill, rating, quantity } });
+  b.actor.items.push(soft("ActiveSoft", "Pistols", 3, 1), soft("LinguaSoft", "Japanese", 6, 2), soft("KnowSoft", "", 3, 1));
+  const rows = sheetModel(b).record.armorGear.map(r => r.cells);
+  assert.deepEqual(rows.filter(r => /Soft/.test(r[0])), [["ActiveSoft: Pistols", "R3"], ["LinguaSoft: Japanese", "R6 ×2"], ["KnowSoft", "R3"]]);
+});

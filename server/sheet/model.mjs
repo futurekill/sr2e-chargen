@@ -247,7 +247,8 @@ function recordPartition(d, items, sys) {
     .sort((x, y) => (y.system.rating ?? 0) - (x.system.rating ?? 0)).slice(0, 2)]));
   const slotIds = new Set(Object.values(slots).flat().map(i => i._id));
   const armorGear = [...items.filter(i => i.type === "armor"), ...items.filter(i => i.type === "gear" && i._id !== deck?.id)].map(i => ({ id: i._id,
-    cells: [plain(i.name), i.type === "armor" ? `${i.system.ballistic}/${i.system.impact}` : i.system.quantity > 1 ? `×${i.system.quantity}` : i.system.rating ? `R${i.system.rating}` : ""] }));
+    cells: i.system.category === "skillsoft" ? softCells(i.name, i.system)
+      : [plain(i.name), i.type === "armor" ? `${i.system.ballistic}/${i.system.impact}` : i.system.quantity > 1 ? `×${i.system.quantity}` : i.system.rating ? `R${i.system.rating}` : ""] }));
   const OWN = new Set(["skill", "spell", "cyberware", "bioware", "contact", "armor", "gear"]);
   const kind = { ammo: 0, program: 1, lifestyle: 2, weapon: 3, focus: 4, adept_power: 5, quality: 6 };
   const extra = items.filter(i => !OWN.has(i.type) && !(attackIds.has(i._id) && i.type === "weapon") && !slotIds.has(i._id))
@@ -255,6 +256,9 @@ function recordPartition(d, items, sys) {
   const gameNotes = extra.map(i => ({ id: i._id, cells: [plain(i.name), plain(gameNote(i, items), 120)] }));
   return { armorGear, gameNotes, deck, slots: Object.fromEntries(PERSONA.map(a => [a, slots[a].map(i => ({ id: i._id, name: plain(i.name), rating: i.system.rating ?? 0, core: deriveProgram(i.name, i.system, {}).size, full: programSizeText(i) }))])) };
 }
+/** A soft's row names what it holds (its skill or topic) and shows rating and count together. */
+const softCells = (name, s) => [plain(s.grantedSkill ? `${name}: ${s.grantedSkill}` : name),
+  [s.rating ? `R${s.rating}` : "", s.quantity > 1 ? `×${s.quantity}` : ""].filter(Boolean).join(" ")];
 function gameNote(i, items) {
   const s = i.system ?? {};
   switch (i.type) {
