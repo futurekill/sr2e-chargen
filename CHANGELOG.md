@@ -3,7 +3,7 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
-## 1.20.0 — 2026-12-21
+## 1.20.1 — 2026-12-21
 
 ### Added
 - **Print a vehicle sheet.** A garage vehicle's page (a book vehicle or a Rigger 2 design) has **Print sheet** in its
@@ -11,6 +11,13 @@ notes come from it.
   applied, a 10-box damage monitor to fill in beside the core book's vehicle damage modifiers (p.109), the weapons on
   their mounts (with any conversion kit), the mods, the cargo, the price and the notes (a book vehicle's own notes
   too). An unfinished design says so at the top and lists what keeps it from being finished.
+
+### Security
+- The MySQL driver (mysql2) is updated to 3.25.0 for a High security advisory in 3.24.6 (GHSA-f763-mv98-7rv9). Only
+  servers that use MySQL or MariaDB used the affected code.
+
+## 1.20.0 — 2026-12-21 (not released)
+The tag stopped at the dependency scan (the mysql2 advisory above); its vehicle sheet is released in 1.20.1.
 
 ## 1.19.0 — 2026-12-21
 
