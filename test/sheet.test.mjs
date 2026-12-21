@@ -61,7 +61,7 @@ const refStrings = (m) => (m.reference ?? []).some(e => e.text) ? m.reference.fl
 const strings = (m, style = "classic") => layoutOf(style) === "record" ? recordStrings(m) : [m.title,
   ...(layoutOf(style) === "classic" ? [...m.header.flat(), ...m.attributes.flat(), ...m.pools.flat(), m.armor]
     : [m.subtitle.toUpperCase(), ...m.header.filter(([k]) => !["Metatype", "Magic", "Priorities", "Karma Pool"].includes(k)).flat(),
-      ...m.attrRow.flatMap(a => [a.abbr, a.value, a.natural]), ...m.stats.flatMap(([k, v]) => [k.toUpperCase(), v]), ...m.priorities.flat()]),
+      ...m.attrRow.flatMap(a => [a.abbr, a.value, a.natural]), ...m.stats.flatMap(([k, v]) => [k.toUpperCase(), v]), ...m.priorities.flatMap(([k, v]) => [k, v])]),
   ...m.attacks.flat(), ...m.skills.map(r => r.slice(0, 3)).flat(),
   ...m.cyberware.flat(), ...(m.bioware ?? []).flat(), ...m.gear.flat(), ...m.spells.flat(), ...m.foci.flat(), ...m.powers.flat(), m.notes, ...refStrings(m)].map(String).filter(Boolean);
 

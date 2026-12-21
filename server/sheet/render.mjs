@@ -361,7 +361,7 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
     // Priorities: a one-row table, each letter headed by its category.
     if (model.priorities.length) group("Table", {}, () => {
       group("TR", {}, () => model.priorities.forEach(([k], i) => leaf("TH", { scope: "Column" }, () => block(k, R - 14 - PRW + i * 34, y + 12, 32, { size: 6.5, floor: 6.5, weight: 700, maxLines: 1, color: inkSaver ? MUTED : "#b5b5bd" }))));
-      group("TR", {}, () => model.priorities.forEach(([, v], i) => leaf("TD", {}, () => block(v, R - 14 - PRW + i * 34, y + 22, 32, { size: 16, floor: 12, weight: 700, maxLines: 1, color: i === 0 ? ACCENT : onBand }))));
+      group("TR", {}, () => model.priorities.forEach(([, v], i) => leaf("TD", {}, () => block(v, R - 14 - PRW + i * 34, y + 22, 32, { size: 16, floor: 12, weight: 700, maxLines: 1, color: model.priorities[i][2] ? ACCENT : onBand }))));
     });
     y += Math.max(headH, 56) + 10;
     // Attributes: big values, accent when augmented, "nat X" under them.

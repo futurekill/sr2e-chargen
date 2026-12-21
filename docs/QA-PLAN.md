@@ -368,6 +368,12 @@ and the key.
       Reflexes) is not listed there. The title says what is there ("Spells, cyberware and bioware").
 - [ ] A screen reader reads the legend once, at the end.
 
+## Fohawk header boxes (1.18.1)
+- [ ] A priority character: the Fohawk header shows its five letters; the A is pink, wherever it is.
+- [ ] A Building Points character, in creation and after finishing: the boxes show RACE, MAGIC, ATTR, SKILLS, RES in
+      Building Points (FORCE and EDGES too when used); the biggest is pink; the Creation line says "N of M Building
+      Points". Imported (Mel): one box "BP 100" and "Point-based, 100 Building Points", no "?".
+
 ## Lifestyle in the header (1.13.0)
 - [ ] Print a character with no lifestyle: the header says **Lifestyle: Street**. Buy High: it says **High**. The same
       on the table card and the stat block.

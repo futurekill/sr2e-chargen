@@ -432,7 +432,7 @@ export function applyOp(body, op, lookup = () => null, { roll = null, now = 0, s
       b.actor.flags = { ...(b.actor.flags ?? {}), sr2e: { ...(b.actor.flags?.sr2e ?? {}), startingMoneyGranted: true } };   // Foundry never offers it again
       monitorOf(b);   // unwounded (PLAN-M4c Draft 2)
       b.creation.finished = { at: now, leftover, roll: dice, nuyen: sys.nuyen, karmaPool: startingKarmaPool(sys.race, !!b.creation.options.moreMetahumans),
-        ...(v.budgets.buildingPoints ? { buildingPoints: v.budgets.buildingPoints.spent } : {}) };   // the sheet prints it after finishing
+        ...(v.budgets.buildingPoints ? { buildingPoints: v.budgets.buildingPoints.spent, buildingPointParts: { ...v.budgets.buildingPoints.parts } } : {}) };   // the sheet prints them after finishing
       return b;
     }
     case "removeItem": {

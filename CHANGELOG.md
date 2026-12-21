@@ -3,6 +3,21 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.18.1 — 2026-12-20
+
+### Changed
+- **A Building Points character's Fohawk header shows the points by part** (Companion p.20–21): Race, Magic, Attr,
+  Skills and Res in Building Points, plus Force and Edges when they were used, in the boxes where a priority
+  character's letters are. The biggest part is in the accent colour. The split is saved when the character is
+  finished, so characters finished before this release, and imported characters, show only the total ("BP 100").
+  Asked for at the table.
+
+### Fixed
+- **The Fohawk header colours the A priority**, as the original Pink Fohawk sheet did. It coloured the first box
+  (Race) whatever its letter.
+- **An imported Building Points character's sheet said "? of 100 Building Points"**: the import file doesn't carry
+  the points spent. It now says "Point-based, 100 Building Points".
+
 ## 1.18.0 — 2026-12-20
 
 ### Added

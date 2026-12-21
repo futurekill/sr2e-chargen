@@ -65,6 +65,9 @@ export function sheetModel(body) {
   const magicLine = magic.type === "none" ? "Mundane"
     : `${cap(MAGIC_NAMES[magic.type] ?? magic.type)}${magic.tradition && magic.tradition !== "none" ? `, ${magic.tradition}` : ""}${totem ? ` (${totem})` : ""}`;
   const of = (t) => items.filter(i => i.type === t);
+  // Building Points (Companion p.20–21): live during creation; after finishing, what finishing stored.
+  const bp = { spent: check.budgets?.buildingPoints?.spent ?? body.creation?.finished?.buildingPoints ?? null,
+    parts: check.budgets?.buildingPoints?.parts ?? body.creation?.finished?.buildingPointParts ?? null };
 
   const m = {
     title: plain(body.name),
@@ -75,7 +78,8 @@ export function sheetModel(body) {
       ...(animalLine ? [["Animal form", animalLine], ["Shapeshifter", "Severe allergy and vulnerability to silver; regenerates; rejects cyberware (Companion p.38)."]] : []),
       ["Magic", magicLine],
       sys.chargen?.priorityMethod === "points"   // point-based design (Companion p.20–21)
-        ? ["Creation", `Point-based, ${check.budgets?.buildingPoints?.spent ?? body.creation?.finished?.buildingPoints ?? "?"} of ${sys.chargen.buildingPoints ?? 100} Building Points`]
+        // An imported character doesn't carry what it spent: the allotment alone, never "?".
+        ? ["Creation", `Point-based, ${bp.spent == null ? "" : `${bp.spent} of `}${sys.chargen.buildingPoints ?? 100} Building Points`]
         : ["Priorities", Object.keys(CATEGORY_NAMES).map(c => `${CATEGORY_NAMES[c]} ${pr[c] || "–"}`).join(" · ") + (sys.chargen?.priorityMethod === "sumto10" ? " (sum-to-10)" : "")],
       // The lifestyle bought, or the street when none was (p.46; creation.mjs's rebuild stores it).
       ...(sys.lifestyle ? [["Lifestyle", sys.lifestyle === "streets" ? "Street" : plain(cap(sys.lifestyle), 40)]] : []),
@@ -98,7 +102,10 @@ export function sheetModel(body) {
       ...(d.pools.taskRigger2 > 0 ? [["Task pool (Rigger 2 rules)", String(d.pools.taskRigger2)]] : []),
       ...(d.activeSkillDice > 0 ? [["Active skill dice", `+${d.activeSkillDice}`]] : []),
       ["Karma pool", String(d.karmaPool)], ...(d.totalKarma > 0 ? [["Good Karma", String(d.goodKarma)], ["Total Karma", String(d.totalKarma)]] : []), ["Essence", num(d.essence)], ...(magic.type !== "none" ? [["Magic", String(d.magic)]] : []), ["Armor", `${d.armor.ballistic} / ${d.armor.impact}`]],
-    priorities: sys.chargen?.priorityMethod === "points" ? [] : Object.keys(CATEGORY_NAMES).map(c => [{ race: "RACE", magic: "MAGIC", attributes: "ATTR", skills: "SKILLS", resources: "RES" }[c], pr[c] || "–"]),
+    // The Fohawk header's boxes: the priority letters, or a point-based character's Building Points by part (the total
+    // when the split isn't known: an imported character). `top`: the box in the accent colour — A, or the biggest part.
+    priorities: sys.chargen?.priorityMethod === "points" ? bpBoxes(bp, sys.chargen.buildingPoints ?? 100)
+      : Object.keys(CATEGORY_NAMES).map(c => [{ race: "RACE", magic: "MAGIC", attributes: "ATTR", skills: "SKILLS", resources: "RES" }[c], pr[c] || "–", pr[c] === "A"]),
     subtitle: [raceName, magicLine].join(" · "),
     pools: [["Combat", d.pools.combat], ["Magic", d.pools.magic], ["Astral", d.pools.astral], ["Hacking", d.pools.hacking], ["Control", d.pools.control]]
       .filter(([k, v]) => v > 0 || k === "Combat").map(([k, v]) => [k, k === "Control" ? control : String(v)])
@@ -167,6 +174,14 @@ export function sheetModel(body) {
   };
   m.legend = legendOf(m);
   return m;
+}
+const BP_PARTS = [["race", "RACE"], ["magic", "MAGIC"], ["attributes", "ATTR"], ["skills", "SKILLS"], ["resources", "RES"], ["forcePoints", "FORCE"], ["qualities", "EDGES"]];
+/** The header's Building Points boxes: the five parts always, Force Points traded and Edges/Flaws only when used. */
+function bpBoxes(bp, allotment) {
+  if (!bp.parts) return [["BP", String(bp.spent ?? allotment), true]];
+  const shown = BP_PARTS.filter(([k], i) => i < 5 || bp.parts[k]), n = (k) => bp.parts[k] ?? 0;
+  const top = shown.reduce((best, [k]) => (n(k) > n(best) ? k : best), shown[0][0]);   // the first of equal biggest parts
+  return shown.map(([k, label]) => [label, String(n(k)).replace("-", "−"), k === top && n(k) > 0]);
 }
 /** One implant's description entry: the heading bounded like every reference heading (r1 #8). */
 function wareRef(body, i, kind, line) {

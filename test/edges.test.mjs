@@ -113,6 +113,20 @@ test("point-based design (Companion p.20–21): Building Points price every part
   assert.throws(() => run(b, [{ op: "setPoints", buildingPoints: 100, nuyenTier: 500, forcePointTrade: -16, qualitiesUseBP: false }]), /−15 to 500/);
   const { sheetModel } = await import("../server/sheet/model.mjs");
   assert.match(Object.fromEntries(sheetModel(b).header).Creation, /Point-based, 1\d\d of 100 Building Points/);
+  // The Fohawk header's boxes (1.18.1): the parts in Building Points, Force Points traded shown when used, the
+  // biggest part marked; finished = the parts finishing stored; imported = the allotment, never "?".
+  assert.deepEqual(sheetModel(b).priorities, [["RACE", "10", false], ["MAGIC", "20", false], ["ATTR", "48", true], ["SKILLS", "0", false], ["RES", "30", false], ["FORCE", "5", false]]);
+  const done = structuredClone(b);
+  done.creation.finished = { at: 1, buildingPoints: 97, buildingPointParts: { race: 10, magic: 0, attributes: 40, skills: 40, resources: 7, forcePoints: 0, qualities: -3 } };
+  assert.deepEqual(sheetModel(done).priorities.map(([k, v, top]) => `${k} ${v}${top ? "*" : ""}`), ["RACE 10", "MAGIC 0", "ATTR 40*", "SKILLS 40", "RES 7", "EDGES −3"], "the first of equal parts is marked");
+  assert.match(Object.fromEntries(sheetModel(done).header).Creation, /^Point-based, 97 of 100 Building Points$/);
+  const imported = structuredClone(b);
+  imported.creation.finished = { at: 1 };
+  assert.deepEqual(sheetModel(imported).priorities, [["BP", "100", true]]);
+  assert.equal(Object.fromEntries(sheetModel(imported).header).Creation, "Point-based, 100 Building Points");
+  // A priority build keeps its letters; A is the marked one, wherever it is (was always the first box).
+  const prio = run(newCharacter("Letters"), ["race:E", "magic:D", "attributes:A", "skills:B", "resources:C"].map(s => ({ op: "setPriority", category: s.split(":")[0], letter: s.split(":")[1] })));
+  assert.deepEqual(sheetModel(prio).priorities.map(([k, v, top]) => `${k} ${v}${top ? "*" : ""}`), ["RACE E", "MAGIC D", "ATTR A*", "SKILLS B", "RES C"]);
 });
 
 test("Magical Talent (Companion p.33): one spell of the edge's category at Force = starting Magic − 1, no Force Points; Magic 1 or more", () => {
