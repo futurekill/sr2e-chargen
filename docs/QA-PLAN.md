@@ -168,6 +168,21 @@ bonding (p.46, p.137), refusals.
   character that breaks the rules (Essence below 0), numbers the app can't use (a Karma or rating that isn't a whole number).
 - `test/fixtures/foundry-export-0.161.0.json` is a real Export Data file; replace it when the system's schema changes.
 
+## Vehicle sheet (PLAN-vehicle-sheet)
+Automatic: `test/vehicle-sheet.test.mjs` — the model (Berserker, a book vehicle, a blank design), the fit test on every
+style × paper × font (Berserker, a book vehicle, a blank design, a 30-item vehicle with long non-Latin names and
+20,000 characters of notes), an 80-row cargo list over several pages, and the route (prints; NPC 409; another user's
+404; a design without tables 503).
+- [ ] Import fvtt-Actor-Berserker.json, open it, **Print sheet**: stats (Handling 4, off-road 13; Armor 10), the
+      damage monitor with L/M/S/D under boxes 1, 3, 6 and 10, the p.109 table (lay it beside the book page), the
+      Vanquisher on the Remote Turret, the MP-LMG on the fixed mount with its conversion kit, 13 mods, 1,657,150¥, and
+      the notes' "Not imported from Foundry" line.
+- [ ] Change the style on a character's Print tab to Record Sheet and paper to A4; print the vehicle again: it uses them.
+- [ ] A book vehicle (Citymaster): its notes print the cruising/maximum speed. A book vehicle with a heavy weapon on a hardpoint: the Mount column says "Hardpoint".
+- [ ] A new blank design: the sheet says NOT FINISHED and lists the problems; no stats; price "Unfinished".
+- [ ] Open the PDF with a screen reader: the title is a heading, the monitor reads "Vehicle condition monitor: 0 of 10
+      boxes marked."
+
 ## Vehicle and NPC import (PLAN-import-vehicles-npcs)
 - Library → Import from Foundry… with `test/fixtures/foundry-vehicle-berserker.json`: the vehicle opens in the
   Workshop, price 1,657,150¥; its notes start "Not imported from Foundry:" with the five customizations. On a

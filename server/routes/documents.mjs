@@ -1,7 +1,7 @@
 /** The library's routes (docs/PLAN-M3.md §5). Every one goes through the session and `ownedDocument`. */
 import * as L from "../library.mjs";
 import { OPS, cardIds } from "../../shared/creation.mjs";
-import { VEHICLE_OPS, vehicleActor } from "../../shared/vehicle.mjs";
+import { VEHICLE_OPS, vehicleActor, designResult, vehiclePrice } from "../../shared/vehicle.mjs";
 import { NPC_OPS, NPC_OPTIONAL, npcActor } from "../../shared/npc.mjs";
 import { entryOf, bookTexts } from "../catalog.mjs";
 import { toFoundryActor, vehicleToFoundry } from "../../shared/foundry.mjs";
@@ -125,13 +125,25 @@ export default async function documentRoutes(app) {
   app.get("/:id/revisions/:n", { schema: { params: idParams } }, (req) => L.getRevision(req.ctx, me(req), req.params.id, Number(req.params.n)));
   app.post("/:id/revisions/:n/restore", { schema: { params: idParams, headers: keyHeader, querystring: noQuery, body: revisionBody } },
     (req) => L.restoreRevision(req.ctx, me(req), req.params.id, Number(req.params.n), req.body, key(req)));
-  // The printable sheet (docs/PLAN-sheet.md): characters only; rate-limited per user, one render at a time server-wide.
+  // The printable sheet (docs/PLAN-sheet.md; vehicles: docs/PLAN-vehicle-sheet.md): rate-limited per user, one render at a time server-wide.
   app.get("/:id/sheet.pdf", { config: { rateLimit: { max: 6, timeWindow: "1 minute", keyGenerator: (req) => `sheet:${me(req)}` } },
     schema: { params: idParams, querystring: { type: "object", additionalProperties: false, properties: { paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, t: { type: "string", pattern: "^[0-9]{1,16}$" }, style: { enum: [...SHEET_STYLE_KEYS] } } } } },
   async (req, reply) => {
-    const { document, body } = await L.getDocument(req.ctx, me(req), req.params.id);
-    if (document.kind !== "character") return reply.code(409).send({ error: "Only a character has a sheet.", code: "wrong-kind" });
+    const { document, body } = await L.getDocument(req.ctx, me(req), req.params.id, { usedBy: false });
     const font = req.query.font ?? (req.session.user.prefs?.readableFont ? "readable" : "standard");   // the user's preference by default
+    if (document.kind === "vehicle") {   // the vehicle sheet (docs/PLAN-vehicle-sheet.md 1)
+      body.actor ??= {}; body.actor.items ??= [];   // an old body without items prints, never a server error (code r1 #1)
+      const tables = app.catalog?.design ?? null, c = body.design?.choices;
+      if (body.design && !Object.keys(tables?.chassis ?? {}).length) return reply.code(503).send({ error: "The design tables aren't loaded: try again later.", code: "no-tables" });
+      const r = body.design ? designResult(body, tables) : null, pp = c ? tables.powerPlants?.[c.powerPlantKey] : null;
+      // Read now, never stored (as _linked and _texts): one engine run, reused by the price (r1 #2).
+      body._sheet = { price: vehiclePrice(body, tables, r), design: r && { budgets: r.budgets ?? null, problems: r.problems ?? [], valid: !!r.valid },
+        chassis: c ? tables.chassis?.[c.chassisKey]?.name ?? "" : "", plant: pp ? pp.label ?? pp.name ?? "" : "" };
+      const pdf = await renderSheetPdf(body, { kind: "vehicle", paper: req.query.paper ?? "letter", font, style: req.query.style ?? SHEET_STYLE_KEYS[0] });
+      reply.header("content-disposition", `inline; filename="vehicle-${document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
+      return pdf;
+    }
+    if (document.kind !== "character") return reply.code(409).send({ error: "Only a character or a vehicle has a sheet.", code: "wrong-kind" });
     const portrait = await L.portraitOf(req.ctx, me(req), req.params.id, body);   // the body already fetched (r1 #4, r2 #4)
     body._linked = await L.linkedVehicles(req.ctx.db, me(req), body);   // read now, never stored (PLAN-garage 7)
     body._texts = bookTexts(app.catalog, body.actor?.items);   // spells', powers' and implants' descriptions (1.12.0; 1.18.0), never stored

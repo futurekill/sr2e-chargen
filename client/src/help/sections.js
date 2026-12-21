@@ -132,6 +132,9 @@ export const SECTIONS = [
       { id: "mounts", title: "Mounts and cargo", steps: [
         "A **hardpoint** takes a heavy weapon, a **firmpoint** a smaller firearm; an adapted weapon costs twice its list price (SR2 p.251–253).",
         "**Load** gear or launcher ammunition as cargo, with a quantity." ] },
+      { id: "print", title: "Print it", steps: [
+        "**Print sheet** (in Export) makes a PDF: the stats with the mods applied, a damage monitor to fill in with the vehicle damage modifiers (SR2 p.109), the weapons, mods, cargo, price and notes.",
+        "It uses the style, paper and font you last chose on a character's Print tab." ] },
       { id: "characters", title: "With characters", steps: [
         "At creation a character can **buy** a garage vehicle (its whole price; it keeps a copy) or **link** it (free).",
         "In play the Nuyen step buys and sells vehicles." ] }

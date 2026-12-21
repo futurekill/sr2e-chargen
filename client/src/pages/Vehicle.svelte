@@ -7,6 +7,8 @@
   import { mountsOf, vehiclePrice, docIdOf } from "../../../shared/vehicle.mjs";
   import { mountKindFor, mountedWeaponCost, LAUNCHER_MUNITIONS, vehicleEffective } from "../../../shared/rules.mjs";
   import VehicleDesign from "./VehicleDesign.svelte";
+  import { fresh } from "../lib/fresh.js";
+  import { SHEET_STYLE_KEYS } from "../../../shared/sheet-styles.mjs";
   let { doc } = $props();
   let status = $state("");
   let server = $state(doc), error = $state(""), busy = $state(false), notes = $state(doc.body.notes), name = $state(doc.body.name);
@@ -20,6 +22,11 @@
   const mounts = $derived(mountsOf(body)), price = $derived(vehiclePrice(body, tables));
   const weapons = $derived(body.actor.items.filter(i => i.flags?.sr2e?.mount)), cargo = $derived(body.actor.items.filter(i => i.flags?.sr2e?.cargo));
   const nuyen = (n) => `${Number(n || 0).toLocaleString("en-US")}¥`;
+  // The vehicle sheet (docs/PLAN-vehicle-sheet.md 5): the style, paper and font last chosen on a character's page.
+  const pref = (k, ok) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : ""; } catch { return ""; } };
+  const printLink = (e) => { e.currentTarget.href = sheetHref(); fresh(e); };
+  // Read when clicked: a change on a character's page in another tab counts (code r1 #4).
+  const sheetHref = () => (`/api/documents/${server.document.id}/sheet.pdf?style=${pref("sheet.styleChoice", SHEET_STYLE_KEYS) || SHEET_STYLE_KEYS[0]}&paper=${pref("sheet.paper", ["letter", "a4"]) || "letter"}${pref("sheet.fontChoice", ["standard", "readable"]) ? `&font=${pref("sheet.fontChoice", ["standard", "readable"])}` : ""}`);
 
   // What can go on: the core book's weapons by mount kind, its gear and the launcher's ammunition (p.251, p.255).
   let mountable = $state({ hardpoint: [], firmpoint: [] }), cargoable = $state([]);
@@ -150,7 +157,9 @@
 </form>
 
 <h2>Export</h2>
-<p><a class="button quiet" href={`/api/documents/${server.document.id}/foundry`} download>{body.name} for Foundry</a></p>
+<p class="row"><a class="button" href={sheetHref()} onclick={printLink} onauxclick={printLink} target="_blank" rel="noopener">Print sheet</a>
+  <a class="button quiet" href={`/api/documents/${server.document.id}/foundry`} download>{body.name} for Foundry</a></p>
+<p class="muted small">The sheet uses the style, paper and font you last chose on a character's page. It shows the stats with the mods applied, a damage monitor to fill in, the weapons, mods, cargo and price.</p>
 <p class="muted small">In Foundry: create an Actor of type Vehicle, right-click it, choose <strong>Import Data</strong> and pick the file. Its weapons and cargo come with it.</p>
 
 </div></div>

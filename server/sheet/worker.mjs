@@ -2,6 +2,7 @@
 import { sheetModel, cardModel } from "./model.mjs";
 import { renderSheet, SheetError, MAX_PAGES } from "./render.mjs";
 import { stripModel } from "./strip.mjs";
+import { vehicleSheetModel } from "./vehicle-model.mjs";
 import { processPortrait, portraitJpeg } from "../portrait/process.mjs";
 import { PortraitError } from "../portrait/check.mjs";
 
@@ -23,11 +24,12 @@ process.once("message", async (msg) => {
     } catch (err) { reply({ error: err instanceof SheetError ? err.message : "The strips couldn't be drawn.", user: err instanceof SheetError }); }
     return;
   }
-  const { body, paper, font, style, card, fitOnly, portrait } = msg;
+  const { body, kind, paper, font, style, card, fitOnly, portrait } = msg;
   try {
-    const model = card ? cardModel(body, card) : sheetModel(body);
-    if (portrait && !card) model.portrait = await portraitJpeg(Buffer.from(portrait));
-    const out = await renderSheet(model, { paper, font, style });
+    const vehicle = kind === "vehicle";   // docs/PLAN-vehicle-sheet.md 2
+    const model = vehicle ? vehicleSheetModel(body) : card ? cardModel(body, card) : sheetModel(body);
+    if (portrait && !card && !vehicle) model.portrait = await portraitJpeg(Buffer.from(portrait));
+    const out = await renderSheet(model, { paper, font, style, layout: vehicle ? "vehicle" : null });
     if (out.pages > MAX_PAGES) throw new SheetError(`This sheet would be ${out.pages} pages; the limit is ${MAX_PAGES}.`);
     if (out.pdf.length > MAX_BYTES) throw new SheetError("This sheet is too big to print.");
     reply(fitOnly ? { fits: true, overflow: [] } : { pdf: out.pdf, pages: out.pages });

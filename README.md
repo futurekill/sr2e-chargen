@@ -505,7 +505,9 @@ fit continue after the strips.
 Start a vehicle from the Library (**Kind: Vehicle**, then pick one of the core book's vehicles, p.264). Its page shows
 its stats and its weapon mounts as the book prints them (p.251–253): a **hardpoint** takes a heavy weapon, a
 **firmpoint** a smaller firearm, and a mounted weapon costs twice its list price. Load cargo (gear, or missiles for a
-launcher), name it, write notes, and download it for Foundry.
+launcher), name it, write notes, and download it for Foundry. **Print sheet** (in Export) makes a PDF of the vehicle:
+its stats with the mods applied, a damage monitor with the core book's damage modifiers (p.109), the weapons, mods,
+cargo, price and notes, in the style, paper and font last chosen on a character's Print tab.
 
 **Design from scratch (Rigger 2).** In the Library, pick **Design from scratch (Rigger 2)** as the model. The vehicle's
 page then has a **Design** section with the steps of Foundry's Vehicle Workshop: a chassis (p.109), a power plant

@@ -64,7 +64,8 @@ const INK = "#0e0e10", ACCENT = "#c8006a", MUTED = "#55555d", BRASS = "#705024";
 /** The most pages any print may have: a render stops at the cap instead of drawing everything first (strips r2 #3). */
 export const MAX_PAGES = 30;
 /** `layout: "strips"` (internal, not a style; docs/PLAN-strip-sheet.md 2): `model.strips` printed as the book's NPC
- *  strips, in the Record Sheet's look. */
+ *  strips, in the Record Sheet's look. `layout: "vehicle"` (docs/PLAN-vehicle-sheet.md 4): a vehicleSheetModel, in the
+ *  chosen style's bars and faces (the Record style's bar look only: no fixed book pages). */
 export async function renderSheet(model, { paper = "letter", font = "standard", style = "fohawk", layout = null } = {}) {
   if (layout === "strips") style = "record";
   if (!PAPER[paper]) throw new SheetError("Unknown paper size.");
@@ -270,6 +271,56 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
   const LEG = LABEL_FLOOR, LEG_LINE = LEG * LINE;
   const legend = model.legend?.length ? wrap(`Books: ${model.legend.join(" · ")}`, LEG, CW - width("Page 99 of 99", LABEL, 400) - 12, 400) : [];
   const BOTTOM = H - MARGIN - Math.max(14, legend.length * LEG_LINE + 4);
+  /** One condition monitor: its name, then n pencil boxes (`hurt` crossed); `marks`: the L/M/S/D wound levels under
+   *  boxes 1, 3, 6 and 10 (p.112; a vehicle's p.109). Returns the y below it. */
+  const boxRows = (x, y0, w, { name, label, n, hurt, marks }) => {
+    let yy = y0;
+    // The boxes carry information (wounds marked): a Figure whose alt text says it; the name is its caption.
+    const fig = doc.struct("Figure", { alt: `${name} condition monitor: ${hurt} of ${n} boxes marked.` });
+    top().add(fig);
+    fig.add(() => block(label, x, y0, w, { size: fohawk ? 8 : 9, weight: 700, maxLines: 1, color: fohawk ? MUTED : "#000" }));
+    yy += 12;
+    // As many boxes per row as fit with a 2 pt gap at least; more wrap to a next row (never overlap, r1 #5).
+    const per = Math.max(1, Math.min(n, Math.floor((w + 2) / (BOX + 2))));
+    const gap = per > 1 ? Math.min(4, (w - per * BOX) / (per - 1)) : 0;
+    const rowH = BOX + (marks ? 13 : 6);
+    for (let i = 0; i < n; i++) {
+      const lvl = marks ? { 0: "L", 2: "M", 5: "S", 9: "D" }[i] : null;
+      const bx = x + (i % per) * (BOX + gap), by = yy + Math.floor(i / per) * rowH;
+      shapes.push({ kind: "box", page, x: bx, y: by, w: BOX, h: BOX });
+      fig.add(() => {
+        doc.save().lineWidth(lvl ? 1.6 : 0.8).rect(bx, by, BOX, BOX).stroke(fohawk && !lvl ? "#888" : "#000").restore();
+        if (i < hurt) doc.save().lineWidth(1.2).moveTo(bx + 2, by + 2).lineTo(bx + BOX - 2, by + BOX - 2).moveTo(bx + BOX - 2, by + 2).lineTo(bx + 2, by + BOX - 2).stroke("#000").restore();   // a wound carried
+        if (lvl) block(lvl, bx + BOX / 2 - 3, by + BOX + 1, 10, { size: 6.5, floor: 6.5, weight: 700, maxLines: 1, color: MUTED });
+      });
+    }
+    fig.end();
+    return yy + Math.ceil(n / per) * rowH;
+  };
+  if (layout === "vehicle") {   // the vehicle sheet (docs/PLAN-vehicle-sheet.md 4), before any character setup
+    let y = MARGIN;
+    const tagged = (type, fn) => { let h = 0; leaf(type, {}, () => { h = fn(); }); return h; };
+    y += tagged("H1", () => block(model.title, L, y, CW, { size: 18, floor: 11, weight: 700, maxLines: 2, kind: "head", set: headSet })) + 2;
+    y += tagged("P", () => block(model.subtitle, L, y, CW, { size: 9.5, floor: FLOOR, kind: "head", set: headSet }));
+    if (model.unfinished) y += 2 + tagged("P", () => block("NOT FINISHED — the design's problems are listed below", L, y + 2, CW, { size: 9, floor: FLOOR, weight: 700, maxLines: 1 }));
+    y += 8;
+    // The fixed top: the damage monitor beside the p.109 modifiers; everything else flows (r1 #7).
+    const ly = group("Sect", {}, () => boxRows(L, y + bar("Damage", L, y, colW), colW, { name: "Vehicle", label: fohawk ? "CONDITION MONITOR" : "Condition monitor", n: model.monitor.boxes, hurt: model.monitor.filled, marks: true }));
+    const dm = table("Damage modifiers (p.109)", model.damageMods, [0.34, 0.2, 0.24, 0.22], X2, y, colW, BOTTOM, { heads: ["Damage", "Target Number", "Initiative", "Speed"] });
+    let ry = dm.y - 6;
+    leaf("P", {}, () => { ry += block("D = Destroyed (p.109).", X2, ry, colW, { size: 8.5, floor: FLOOR }); });
+    if (dm.rest.length || runs.some(r => r.page === 1 && r.y + r.h > BOTTOM + 0.5) || shapes.some(b => b.page === 1 && b.y + b.h > BOTTOM + 0.5))
+      throw new SheetError("This vehicle's name is too long to print. Shorten it.", [{ section: "Header", rows: 0 }]);
+    const flow = [
+      ["Not finished", model.problems, [0.82, 0.18], ["Problem", "Page"]],
+      ["Stats", model.stats, [0.35, 0.65], ["Stat", "Value"]],
+      ["Weapons", model.weapons, [0.3, 0.3, 0.25, 0.15], ["Weapon", "Mount", "Damage · Mode · Ammo", "Source"]],
+      ["Mods", model.mods, [0.45, 0.1, 0.3, 0.15], ["Mod", "Rating", "Choice", "Source"]],
+      ["Cargo", model.cargo, [0.5, 0.12, 0.2, 0.18], ["Item", "Quantity", "Cost", "Source"]],
+      ["Price", model.price, [0.65, 0.35], ["Part", "Price"]]
+    ].filter(([, rows]) => rows.length);
+    return finish(flow, Math.max(ly, ry + 8), model.notes);
+  }
   if (layout === "strips") {   // before any character-specific setup (strips r2 #1)
     const flow = drawStrips({ doc, paper, L, T: MARGIN, CW, BOTTOM, wrap, width, draw, leaf, group, art, shapes, rule, newPage, pageNo: () => page,
       top, stack, runs, cells: cellText, SheetError, C: { INK, MUTED, FLOOR, LABEL, LABEL_FLOOR, LINE } }, model.strips);
@@ -280,30 +331,8 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
   /** Condition monitors: pencil boxes; Fohawk marks the wound levels (L 1, M 3, S 6, D 10 boxes, p.112). */
   const monitors = (x, y0, w) => {
     let yy = y0;
-    for (const [name, n, hurt] of [["Physical", model.monitors.physical, model.monitors.filled.physical], ["Stun", model.monitors.stun, model.monitors.filled.stun]]) {
-      const label = fohawk ? name.toUpperCase() : name, ly = yy;
-      // The boxes carry information (wounds marked): a Figure whose alt text says it; the name is its caption.
-      const fig = doc.struct("Figure", { alt: `${name} condition monitor: ${hurt} of ${n} boxes marked.` });
-      top().add(fig);
-      fig.add(() => block(label, x, ly, w, { size: fohawk ? 8 : 9, weight: 700, maxLines: 1, color: fohawk ? MUTED : "#000" }));
-      yy += 12;
-      // As many boxes per row as fit with a 2 pt gap at least; more wrap to a next row (never overlap, r1 #5).
-      const per = Math.max(1, Math.min(n, Math.floor((w + 2) / (BOX + 2))));
-      const gap = per > 1 ? Math.min(4, (w - per * BOX) / (per - 1)) : 0;
-      const rowH = BOX + (fohawk ? 13 : 6);
-      for (let i = 0; i < n; i++) {
-        const lvl = fohawk ? { 0: "L", 2: "M", 5: "S", 9: "D" }[i] : null;
-        const bx = x + (i % per) * (BOX + gap), by = yy + Math.floor(i / per) * rowH;
-        shapes.push({ kind: "box", page, x: bx, y: by, w: BOX, h: BOX });
-        fig.add(() => {
-          doc.save().lineWidth(lvl ? 1.6 : 0.8).rect(bx, by, BOX, BOX).stroke(fohawk && !lvl ? "#888" : "#000").restore();
-          if (i < hurt) doc.save().lineWidth(1.2).moveTo(bx + 2, by + 2).lineTo(bx + BOX - 2, by + BOX - 2).moveTo(bx + BOX - 2, by + 2).lineTo(bx + 2, by + BOX - 2).stroke("#000").restore();   // a wound carried
-          if (lvl) block(lvl, bx + BOX / 2 - 3, by + BOX + 1, 10, { size: 6.5, floor: 6.5, weight: 700, maxLines: 1, color: MUTED });
-        });
-      }
-      fig.end();
-      yy += Math.ceil(n / per) * rowH;
-    }
+    for (const [name, n, hurt] of [["Physical", model.monitors.physical, model.monitors.filled.physical], ["Stun", model.monitors.stun, model.monitors.filled.stun]])
+      yy = boxRows(x, yy, w, { name, label: fohawk ? name.toUpperCase() : name, n, hurt, marks: fohawk });
     let oh = 0;
     leaf("P", {}, () => { oh = block(overflowText(), x, yy, w, { size: 8.5, floor: FLOOR }); });
     return yy + oh + 8;
@@ -517,7 +546,7 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
       art(() => draw(`Page ${p} of ${pages}`, L, H - MARGIN - 9, LABEL, 400, { x: L, y: H - MARGIN - 9, w: CW, h: 12 }, "footer"), "Pagination");   // the title is in the header, in full
       if (legend.length) {
         // Flow pages: the block ends on the page number's line. Record pages 1–2: it starts there, extra lines below.
-        const y0 = record && p <= 2 ? H - MARGIN - LEG_LINE : H - MARGIN - legend.length * LEG_LINE, box = { x: L, y: y0, w: CW, h: legend.length * LEG_LINE };
+        const y0 = record && !layout && p <= 2 ? H - MARGIN - LEG_LINE : H - MARGIN - legend.length * LEG_LINE, box = { x: L, y: y0, w: CW, h: legend.length * LEG_LINE };
         const lines = () => legend.forEach((ln, i) => draw(ln, R - width(ln, LEG, 400), y0 + i * LEG_LINE, LEG, 400, box, "footer", null, MUTED));
         // The same legend on every page: the last page's is the one tagged copy, last in reading order (r1 #4, #5).
         if (p === pages) leaf("P", {}, lines); else art(lines, "Pagination");

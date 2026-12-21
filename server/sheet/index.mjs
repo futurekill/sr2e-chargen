@@ -47,7 +47,7 @@ async function runQueued(message) {
   return result;
 }
 export async function renderSheetPdf(body, opts) {
-  const r = await runQueued({ body, paper: opts.paper, font: opts.font, style: opts.style, card: opts.card ?? null, fitOnly: !!opts.fitOnly, portrait: opts.portrait ?? null });
+  const r = await runQueued({ body, kind: opts.kind ?? "character", paper: opts.paper, font: opts.font, style: opts.style, card: opts.card ?? null, fitOnly: !!opts.fitOnly, portrait: opts.portrait ?? null });
   return opts.fitOnly ? r.fit : r.pdf;
 }
 /** NPC strips for `items` ([{ kind, body }], docs/PLAN-strip-sheet.md 2): the same queue, one render at a time. */

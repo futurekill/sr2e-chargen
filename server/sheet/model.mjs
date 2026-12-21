@@ -26,7 +26,7 @@ export const bookCode = (key) => {
   // An unknown key that would print a known book's code ("ct!" → CT) is marked, never taken for that book (code r1 #1).
   return !Object.hasOwn(BOOKS, key) && Object.hasOwn(BOOKS, c.toLowerCase()) ? `${c}?` : c;
 };
-const cite = (s) => { if (!s?.citation?.page) return ""; const c = bookCode(s.citation.book); return c ? `${c} p.${s.citation.page}` : `p.${s.citation.page}`; };
+export const cite = (s) => { if (!s?.citation?.page) return ""; const c = bookCode(s.citation.book); return c ? `${c} p.${s.citation.page}` : `p.${s.citation.page}`; };
 const num = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000));
 const nuyen = (n) => `${Math.round(n).toLocaleString("en-US")}¥`;
 
@@ -353,7 +353,7 @@ function gameNote(i, items) {
 }
 
 /** A vehicle's effective ratings, the one function Foundry's data model also uses (vehicleEffective). */
-function effectiveOf(v) {
+export function effectiveOf(v) {
   const sys = v.system ?? {};
   // A Workshop design stores BASE stats; any other vehicle's stored values are what it has.
   return sys.design?.version === 2 ? { ...sys, ...vehicleEffective(sys, v.items ?? []).effective } : sys;

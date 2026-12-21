@@ -3,6 +3,15 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.20.0 — 2026-12-21
+
+### Added
+- **Print a vehicle sheet.** A garage vehicle's page (a book vehicle or a Rigger 2 design) has **Print sheet** in its
+  Export box: a PDF in the style, paper and font last chosen on a character's page. It shows the stats with the mods
+  applied, a 10-box damage monitor to fill in beside the core book's vehicle damage modifiers (p.109), the weapons on
+  their mounts (with any conversion kit), the mods, the cargo, the price and the notes (a book vehicle's own notes
+  too). An unfinished design says so at the top and lists what keeps it from being finished.
+
 ## 1.19.0 — 2026-12-21
 
 ### Added

@@ -347,10 +347,11 @@ export async function listDocuments(ctx, userId, { deleted = false, archived = f
   }
   return rows;
 }
-export async function getDocument(ctx, userId, id) {
+/** `usedBy: false`: skip the scan of the owner's characters (a print needs none; vehicle sheet r1 #4). */
+export async function getDocument(ctx, userId, id, { usedBy = true } = {}) {
   const d = await ownedDocument(ctx.db, userId, id);
   if (!d) throw GONE();
-  return { document: meta(d), body: decodeBody(d.body), ...(d.kind === "vehicle" ? { usedBy: await usersOfVehicle(ctx.db, userId, id) } : {}) };
+  return { document: meta(d), body: decodeBody(d.body), ...(d.kind === "vehicle" && usedBy ? { usedBy: await usersOfVehicle(ctx.db, userId, id) } : {}) };
 }
 /** The owner's live characters that bought or link a garage vehicle (the vehicle page shows them; PLAN-garage 9). */
 async function usersOfVehicle(db, userId, vid) {

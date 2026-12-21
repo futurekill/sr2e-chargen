@@ -254,13 +254,14 @@ export function applyVehicleOp(body, op, lookup = () => null, { tables = null } 
  * What the vehicle costs as it stands (docs/PLAN-garage.md 6): its list price (p.264; 0 = "Restricted", no price),
  * the Scorpion's price per firmpoint fitted (p.251), each mounted weapon at twice its list price ("Adaptation … doubles
  * its cost", p.251; a core Vehicle Weapon at list price, it is built for a mount) and each cargo item at list price × its quantity. `{ total, vehicle, points, weapons, cargo }`.
+ * `result`: a designResult already computed for this body (the vehicle sheet), so the engine runs once.
  */
-export function vehiclePrice(body, tables = null) {
+export function vehiclePrice(body, tables = null, result = null) {
   const cargoOf = (b) => b.actor.items.filter(i => i.flags?.sr2e?.cargo).reduce((t, i) => t + (Number(i.system?.cost) || 0) * (i.flags.sr2e.quantity ?? 1), 0);
   if (body.design) {   // designed (PLAN-workshop 3): the engine's price (DP × Mark-Up, rounded, + nuyen-priced parts) when finished
     // Weapons: bought separately at list price, not doubled — Rigger 2's conversion kit is the adaptation (R20).
     const weapons = body.actor.items.filter(i => i.type === "weapon" && i.flags?.sr2e?.mountId).reduce((t, i) => t + (Number(i.system?.cost) || 0), 0);
-    const r = hasTables(tables) ? designResult(body, tables) : null, cargo = cargoOf(body), ok = !!r?.valid;
+    const r = hasTables(tables) ? (result ?? designResult(body, tables)) : null, cargo = cargoOf(body), ok = !!r?.valid;
     return { total: ok ? r.price + weapons + cargo : 0, vehicle: ok ? r.price : 0, points: 0, weapons, cargo, unfinished: !ok,
       problems: r ? r.problems : [{ code: "noTables", msg: noTables().message, page: "p.108" }] };
   }
