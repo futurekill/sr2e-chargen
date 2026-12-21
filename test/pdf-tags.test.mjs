@@ -72,6 +72,9 @@ for (const style of STYLES) {
     assert.equal(r.headings[0], razor.name, "and it is the H1");
     for (const role of ["Table", "TR", "TH", "TD", "H2", "Figure", "Sect", "P"]) assert.ok(r.roles.includes(role), `${role} present`);
     assert.deepEqual(r.misplaced, [], "cells in rows, rows in tables");
+    // The footer's book legend (1.18.0): one tagged copy, the last thing read, on the last page.
+    assert.equal(r.order.filter(t => /^Books:/.test(t.trim())).length, 1, "one tagged legend");
+    assert.match(r.order.at(-1).trim(), /^Books: SR2 Shadowrun, Second Edition/, "read last");
     assert.ok(r.thCount > 0 && r.thNoScope === 0, `every TH has its scope (${r.thNoScope} of ${r.thCount} without)`);
     assert.match(r.raw, /\/Scope \/Row/, "a row header carries Scope Row");
     assert.match(r.raw, /\/Scope \/Column/, "a column header carries Scope Column (r2 #4)");

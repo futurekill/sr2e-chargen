@@ -65,3 +65,39 @@ test("imported text can't break a print: a bad character code is dropped, a glyp
   assert.ok(out.runs.every(r => r.y + r.h <= out.size[1] - out.margin + 0.5), "nothing below the page");
 });
 
+
+test("implants (1.18.0): catalog text by item id, the stats line, only Cybertechnology's table-only tail removed", () => {
+  const wired = [...catalog.byId.values()].find(e => e.type === "cyberware" && e.book === "sr2" && /Wired Reflexes/.test(e.name));
+  const muscle = entry("bioware", "Muscle Augmentation");
+  const t = bookTexts(catalog, [{ _id: "c1", type: "cyberware", _stats: { compendiumSource: wired.uuid } }, { _id: "b1", type: "bioware", _stats: { compendiumSource: muscle.uuid } }]);
+  assert.deepEqual(Object.keys(t).sort(), ["b1", "c1"]);
+  assert.match(t.b1, /Quickness/);
+  const body = newCharacter("Chrome");
+  body.actor.items.push(
+    { _id: "c1", name: "Wired Reflexes", type: "cyberware", system: { rating: 2, essenceCost: 3, citation: { book: "sr2", page: 300 } } },
+    { _id: "c2", name: "Cybereyes", type: "cyberware", system: { essenceCost: 0.2, installed: false, modules: Array.from({ length: 300 }, (_, i) => ({ name: `Option ${i}` })), notes: "Eyes. (Cybertechnology, table p.52, SSC p.86.)" } },
+    { _id: "c3", name: "Boosted Reflexes", type: "cyberware", system: { rating: 1, essenceCost: 0.5, citation: { book: "ct", page: 98 }, notes: "(Cybertechnology, table p.98.)" } },
+    { _id: "c4", name: "Wired Reflexes", type: "cyberware", system: { rating: 2, essenceCost: 3, grade: "alpha", citation: { book: "ct", page: 99 } } },
+    { _id: "c5", name: "Cyberarm", type: "cyberware", system: { essenceCost: 1, citation: { book: "sr2", page: 300 } } },
+    { _id: "b1", name: "Muscle Augmentation", type: "bioware", system: { rating: 2, bodyCost: 0.8, citation: { book: "st", page: 35 } } });
+  body._texts = { c1: "Faster.", c4: "Faster. (Cybertechnology, table p.99.)", c5: "An arm. (Cybertechnology, table p.98.)", b1: "<p>Stronger.</p>" };
+  const ref = sheetModel(body).reference;
+  assert.deepEqual(ref.map(e => e.kind), ["cyberware", "cyberware", "cyberware", "cyberware", "bioware"], "a table-only entry (c3) is left out; duplicates both print");
+  const [w, eyes, w2, arm, mus] = ref;
+  assert.equal(arm.text, "An arm. (Cybertechnology, table p.98.)", "the tail stays when the item cites another book (code r1 #2)");
+  assert.equal(w.name, "Wired Reflexes"); assert.equal(w.line, "Rating 2 · Essence 3"); assert.equal(w.cite, "SR2 p.300"); assert.equal(w.text, "Faster.");
+  assert.ok(eyes.name.length <= 200 && eyes.name.startsWith("Cybereyes (Option 0"), "a 300-module heading is bounded");
+  assert.ok(eyes.name.endsWith(" (spare, not installed)"), "the spare marker survives the cut (code r1 #3)");
+  assert.equal(eyes.text, "Eyes. (Cybertechnology, table p.52, SSC p.86.)", "another parenthesis stays");
+  assert.equal(w2.text, "Faster."); assert.match(w2.line, /Alpha$/);
+  assert.match(mus.line, /^Rating 2 · Standard · Body Cost/); assert.equal(mus.cite, "ST p.35"); assert.equal(mus.text, "Stronger.");
+  assert.deepEqual(cardModel(body, ["c1"]).reference, []);
+});
+
+test("the description pages' title: unchanged for magic only, else the kinds present", async () => {
+  const { referenceTitle } = await import("../server/sheet/model.mjs");
+  assert.equal(referenceTitle([{ kind: "spell" }]), "Spells and powers");
+  assert.equal(referenceTitle([{ kind: "spell" }, { kind: "power" }, { kind: "cyberware" }]), "Spells, adept powers and cyberware");
+  assert.equal(referenceTitle([{ kind: "cyberware" }, { kind: "bioware" }]), "Cyberware and bioware");
+  assert.equal(referenceTitle([{ kind: "bioware" }]), "Bioware");
+});

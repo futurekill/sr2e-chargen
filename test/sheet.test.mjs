@@ -32,7 +32,9 @@ function hugeRow() {
   const a = structuredClone(pregens.find(p => /Razor/.test(p.name)));
   a.name = "W".repeat(200);   // a 200-character name: the header wraps, the footer doesn't repeat it (r1 #1)
   a.items.push({ _id: "zx00000000000001", name: "Cybereyes", type: "cyberware", system: { installed: true, essenceCost: 0.2, capacity: 0.5, attributeMods: {},
-    modules: Array.from({ length: 300 }, (_, i) => ({ name: `Accessory number ${i}`, essenceCost: 0 })) } });
+    modules: Array.from({ length: 300 }, (_, i) => ({ name: `Accessory number ${i}`, essenceCost: 0 })), notes: "What the eyes do. ".repeat(40) } });
+  // Implant descriptions (1.18.0): a bioware with text, so the huge row's heading goes through the description pages too.
+  a.items.push({ _id: "zx00000000000002", name: "Muscle Augmentation", type: "bioware", system: { rating: 2, bodyCost: 0.8, citation: { book: "st", page: 35 }, notes: "Stronger muscles. ".repeat(20) } });
   return asBody(a, "x".repeat(30000));   // long notes print in full (r1 #2)
 }
 const FIXTURES = [["huge row", hugeRow()], ["new character", { ...newCharacter("Blank Slate") }], ...pregens.map(p => [p.name, asBody(p, "Notes.")]), ["stress", stress()]];
@@ -61,7 +63,7 @@ const strings = (m, style = "classic") => layoutOf(style) === "record" ? recordS
     : [m.subtitle.toUpperCase(), ...m.header.filter(([k]) => !["Metatype", "Magic", "Priorities", "Karma Pool"].includes(k)).flat(),
       ...m.attrRow.flatMap(a => [a.abbr, a.value, a.natural]), ...m.stats.flatMap(([k, v]) => [k.toUpperCase(), v]), ...m.priorities.flat()]),
   ...m.attacks.flat(), ...m.skills.map(r => r.slice(0, 3)).flat(),
-  ...m.cyberware.flat(), ...m.gear.flat(), ...m.spells.flat(), ...m.foci.flat(), ...m.powers.flat(), m.notes, ...refStrings(m)].map(String).filter(Boolean);
+  ...m.cyberware.flat(), ...(m.bioware ?? []).flat(), ...m.gear.flat(), ...m.spells.flat(), ...m.foci.flat(), ...m.powers.flat(), m.notes, ...refStrings(m)].map(String).filter(Boolean);
 
 for (const [name, body] of FIXTURES) for (const style of STYLES) for (const paper of Object.keys(PAPER)) for (const font of Object.keys(FONT_SETS)) {
   test(`fit: ${name} · ${style} · ${paper} · ${font}`, async () => {

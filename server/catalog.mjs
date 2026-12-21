@@ -127,7 +127,7 @@ export function bookTexts(catalog, items = []) {
   catalog.byUuid ??= new Map([...catalog.byId.values()].filter(e => e.uuid).map(e => [e.uuid, e]));
   const out = {};
   for (const i of items) {
-    if (i.type !== "spell" && i.type !== "adept_power") continue;
+    if (!["spell", "adept_power", "cyberware", "bioware"].includes(i.type)) continue;
     const t = Object.values(catalog.byUuid.get(i._stats?.compendiumSource)?.text ?? {}).map(x => x?.value).filter(Boolean).join("\n");
     if (t) out[i._id] = t;
   }

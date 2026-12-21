@@ -3,6 +3,19 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.18.0 — 2026-12-20
+
+### Added
+- **A book legend in every sheet's footer**: "Books: SR2 Shadowrun, Second Edition · CT Cybertechnology · …", one
+  entry per book code the sheet's citations print (and codes kept in a description, like "SSC p.86"). The same legend
+  is on every page, on every style, the table card too. A code from an imported Foundry item that the app doesn't
+  know is listed as "not in this app's list". Asked for at the table.
+- **What each implant does**: the description pages at the end of the sheet now list every cyberware and bioware item
+  with its rating, Essence or Body Cost, page and the book's description, like spells. The pages are titled by what
+  they hold ("Spells, cyberware and bioware"); a magician with no implants keeps "Spells and powers". An implant whose
+  book entry is only a table row (101 Cybertechnology rows for now) is left out of these pages; its table row is
+  still there.
+
 ## 1.17.0 — 2026-12-18
 
 ### Changed

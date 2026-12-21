@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { SHEET_STYLES, SHEET_STYLE_KEYS } from "../../shared/sheet-styles.mjs";
 import { drawRecord } from "./record.mjs";
 import { drawStrips } from "./strip.mjs";
+import { referenceTitle } from "./model.mjs";
 
 export class SheetError extends Error {
   constructor(message, overflow = null) { super(message); this.overflow = overflow; }
@@ -263,7 +264,12 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
 
   // ── Page 1: the at-the-table sections, in fixed places ──────────────────────────────────────────────────────
   newPage();
-  const L = MARGIN, R = W - MARGIN, CW = R - L, colW = (CW - 18) / 2, X2 = L + colW + 18, BOTTOM = H - MARGIN - 14;
+  const L = MARGIN, R = W - MARGIN, CW = R - L, colW = (CW - 18) / 2, X2 = L + colW + 18;
+  // The footer's book legend (docs/PLAN-sheet-ware-reference.md §1): full titles, wrapped; its height is reserved
+  // before layout on flow pages; the Record Sheet's fixed pages keep the book's grid and put extra lines in the margin.
+  const LEG = LABEL_FLOOR, LEG_LINE = LEG * LINE;
+  const legend = model.legend?.length ? wrap(`Books: ${model.legend.join(" · ")}`, LEG, CW - width("Page 99 of 99", LABEL, 400) - 12, 400) : [];
+  const BOTTOM = H - MARGIN - Math.max(14, legend.length * LEG_LINE + 4);
   if (layout === "strips") {   // before any character-specific setup (strips r2 #1)
     const flow = drawStrips({ doc, paper, L, T: MARGIN, CW, BOTTOM, wrap, width, draw, leaf, group, art, shapes, rule, newPage, pageNo: () => page,
       top, stack, runs, cells: cellText, SheetError, C: { INK, MUTED, FLOOR, LABEL, LABEL_FLOOR, LINE } }, model.strips);
@@ -418,7 +424,9 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
     ["History", model.history ?? [], [0.14, 0.56, 0.2, 0.1], ["Date", "What", "By · Note", "Undone"]]
   ].filter(([, rows]) => rows.length);
   // Page 1's fixed part must lie inside the page (an absurd imported name, say): refuse, never cut (card r1 #2).
-  if (runs.some(r => r.page === 1 && r.y + r.h > BOTTOM + 0.5) || shapes.some(b => b.page === 1 && b.y + b.h > BOTTOM + 0.5))
+  // The Record Sheet's fixed grid ends where the book's 14 pt footer line starts; its extra legend lines are in the margin.
+  const FIXED_BOTTOM = rec ? H - MARGIN - 14 : BOTTOM;
+  if (runs.some(r => r.page === 1 && r.y + r.h > FIXED_BOTTOM + 0.5) || shapes.some(b => b.page === 1 && b.y + b.h > FIXED_BOTTOM + 0.5))
     throw new SheetError("This character's header is too long to print. Shorten the name or notes.", [{ section: "Header", rows: 0 }]);
   let fy = act.y;   // the rest continues below, on page 1 while it fits
   if (model.card) {
@@ -474,7 +482,8 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
       // rather than refusing the whole sheet over a description (1.12.0 r1 #2).
       const printable = (t, weight) => [...t].filter(ch => /\s/.test(ch) || facesFor(font, weight).some(f => f.font.hasGlyphForCodePoint(ch.codePointAt(0)))).join("");
       let col = 0, cy = 0, colTop = 0, first = true;
-      const start = () => { newPage(); cy = MARGIN + bar(first ? "Spells and powers" : "Spells and powers (continued)", L, MARGIN, CW); colTop = cy; col = 0; first = false; };
+      const title = referenceTitle(ref);
+      const start = () => { newPage(); cy = MARGIN + bar(first ? title : `${title} (continued)`, L, MARGIN, CW); colTop = cy; col = 0; first = false; };
       const nextCol = () => { if (col === 0) { col = 1; cy = colTop; } else start(); };
       const X = () => (col ? X2 : L);
       /** Lines drawn as one tagged paragraph in the current column, from cy. */
@@ -506,6 +515,13 @@ export async function renderSheet(model, { paper = "letter", font = "standard", 
       doc.switchToPage(p - 1);
       page = p;
       art(() => draw(`Page ${p} of ${pages}`, L, H - MARGIN - 9, LABEL, 400, { x: L, y: H - MARGIN - 9, w: CW, h: 12 }, "footer"), "Pagination");   // the title is in the header, in full
+      if (legend.length) {
+        // Flow pages: the block ends on the page number's line. Record pages 1–2: it starts there, extra lines below.
+        const y0 = record && p <= 2 ? H - MARGIN - LEG_LINE : H - MARGIN - legend.length * LEG_LINE, box = { x: L, y: y0, w: CW, h: legend.length * LEG_LINE };
+        const lines = () => legend.forEach((ln, i) => draw(ln, R - width(ln, LEG, 400), y0 + i * LEG_LINE, LEG, 400, box, "footer", null, MUTED));
+        // The same legend on every page: the last page's is the one tagged copy, last in reading order (r1 #4, #5).
+        if (p === pages) leaf("P", {}, lines); else art(lines, "Pagination");
+      }
     }
     root.end();
     doc.end();

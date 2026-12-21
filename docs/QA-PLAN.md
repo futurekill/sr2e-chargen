@@ -357,6 +357,17 @@ and the key.
       has no such page. The table card has none.
 - [ ] An imported Foundry character's spells print their own descriptions.
 
+## Book legend and implant descriptions (1.18.0)
+- [ ] Print a character with core, Cybertechnology and Shadowtech items in every style, Letter and A4: every page's
+      footer reads "Books: SR2 Shadowrun, Second Edition · ST Shadowtech · CT Cybertechnology" (only the books its
+      citations use), right of the page number, and nothing overlaps it. The table card has it too.
+- [ ] A character citing many books: the legend wraps over several lines; flow pages end higher; the Record Sheet's
+      pages 1–2 keep the book's boxes and put the extra lines in the bottom margin.
+- [ ] The description pages list each cyberware and bioware item with its stats line, page and description; Mel
+      (Melvin "Mel" Offaleater) shows his bioware and his claws. A table-only Cybertechnology item (e.g. Boosted
+      Reflexes) is not listed there. The title says what is there ("Spells, cyberware and bioware").
+- [ ] A screen reader reads the legend once, at the end.
+
 ## Lifestyle in the header (1.13.0)
 - [ ] Print a character with no lifestyle: the header says **Lifestyle: Street**. Buy High: it says **High**. The same
       on the table card and the stat block.

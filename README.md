@@ -491,7 +491,8 @@ On the **Print** tab, choose the style, paper and font, then:
   Record Sheet, p.285–286: the same boxes, blank lines for pencil, the rest on page 3 on), **Printout** (a computer
   printout: mono headings, grey bands) or **Dossier** (a case file: serif headings, double rules) style,
   on US Letter or A4, in your account's font or the readable font. The header names the lifestyle (Street when none
-  was bought). A magician's or adept's sheet ends with **Spells and powers** pages: what each one does, from the book.
+  was bought). The sheet ends with description pages: what each spell, adept power, cyberware and bioware item does, from the
+  book. Every page's footer explains the book codes the sheet uses (SR2, CT, ST…).
 - **Print card**: the one-page table card (tick its rows on the same tab). The page says whether it fits on one page, and which rows run over.
 - **Stat block (Markdown)**: the character as text, for a forum post or your notes.
 

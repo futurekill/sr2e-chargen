@@ -7,7 +7,7 @@ import { derive, UNARMED_STRIKE } from "../../shared/derive.mjs";
 import { validate, totemNames, CATEGORY_NAMES, ATTR_NAMES, MAGIC_NAMES } from "../../shared/creation.mjs";
 import { secondhandDead, deriveProgram, label } from "../../shared/rules.mjs";
 import { essenceOf, bodyCostOf } from "../../shared/purchase.mjs";
-import { TABLES, racialProfile, metavariantNotes, vehicleEffective } from "../../shared/rules.mjs";
+import { TABLES, racialProfile, metavariantNotes, vehicleEffective, BOOKS } from "../../shared/rules.mjs";
 
 /** Plain, printable text: no control characters, no bidi overrides/isolates, single spaces. */
 export function plain(v, max = Infinity) {
@@ -19,7 +19,14 @@ const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 /** What a spell focus is bonded to: its spell, or its category of spells (core p.137). */
 const bondedTo = (s, items, max) => s.spellSubtype === "category" ? (s.spellCategory ? `${cap(s.spellCategory)} spells` : "")
   : s.boundSpellId ? plain(items.find(x => x._id === s.boundSpellId)?.name ?? "", max) : "";
-const cite = (s) => (s?.citation?.page ? `${s.citation.book === "sr2" ? "SR2" : String(s.citation.book).toUpperCase()} p.${s.citation.page}` : "");
+/** The code a citation prints: SR2, SSC, CT…; an unknown (imported) key bounded to 8 of [A-Z0-9] (sheet legend r3 #2). */
+export const bookCode = (key) => {
+  if (key === "sr2") return "SR2";
+  const c = String(key ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  // An unknown key that would print a known book's code ("ct!" → CT) is marked, never taken for that book (code r1 #1).
+  return !Object.hasOwn(BOOKS, key) && Object.hasOwn(BOOKS, c.toLowerCase()) ? `${c}?` : c;
+};
+const cite = (s) => { if (!s?.citation?.page) return ""; const c = bookCode(s.citation.book); return c ? `${c} p.${s.citation.page}` : `p.${s.citation.page}`; };
 const num = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000));
 const nuyen = (n) => `${Math.round(n).toLocaleString("en-US")}¥`;
 
@@ -32,8 +39,10 @@ export function cardModel(body, chosen) {
     const at = m.rowIds[k].map((id, i) => i).filter(i => keep.has(m.rowIds[k][i]) && (k !== "skills" || m.skills[i][3] === "active"));
     out[k] = at.map(i => m[k][i]); rowIds[k] = at.map(i => m.rowIds[k][i]);
   }
-  return { ...m, card: true, attacks: out.attacks, skills: out.skills, cyberware: out.cyberware, spells: out.spells, powers: out.powers, bioware: [], rowIds,
+  const card = { ...m, card: true, attacks: out.attacks, skills: out.skills, cyberware: out.cyberware, spells: out.spells, powers: out.powers, bioware: [], rowIds,
     gear: [], foci: [], vehicles: [], qualities: [], history: [], notes: "", record: null, reference: [] };
+  card.legend = legendOf(card);
+  return card;
 }
 
 export function sheetModel(body) {
@@ -57,7 +66,7 @@ export function sheetModel(body) {
     : `${cap(MAGIC_NAMES[magic.type] ?? magic.type)}${magic.tradition && magic.tradition !== "none" ? `, ${magic.tradition}` : ""}${totem ? ` (${totem})` : ""}`;
   const of = (t) => items.filter(i => i.type === t);
 
-  return {
+  const m = {
     title: plain(body.name),
     draft: !body.creation?.finished,
     header: [
@@ -146,11 +155,53 @@ export function sheetModel(body) {
     // The "Spells and powers" pages (1.12.0): each with its stats line and description. The text is the catalog's (the
     // route's `_texts`, by item id), else the item's own (an imported Foundry character's items still carry it).
     reference: [...of("spell").map(i => { const s = i.system;
-      return { name: `${oneLine(i.name, 200)} · Force ${s.force}`, cite: cite(s), text: refText(body, i),
+      return { kind: "spell", name: `${oneLine(i.name, 200)} · Force ${s.force}`, cite: cite(s), text: refText(body, i),
         line: [spellWord(s.type), `Range ${SPELL_RANGE[s.range] ?? spellWord(s.range)}`, spellWord(s.duration), s.target ? `Target ${plain(s.target, 40)}` : "", s.drainCode ? `Drain ${plain(s.drainCode, 20)}` : ""].filter(Boolean).join(" · ").replace(/\s+/g, " ").slice(0, 300) }; }),
-      ...of("adept_power").map(i => ({ name: `${oneLine(i.name, 200)}${i.system.level ? ` · Level ${i.system.level}` : ""}`, cite: cite(i.system), text: refText(body, i),
-        line: oneLine(i.system.improvedSkill ? `Skill: ${i.system.improvedSkill}` : /^Senses: /.test(i.system.notes ?? "") ? i.system.notes : "", 200) }))]
+      ...of("adept_power").map(i => ({ kind: "power", name: `${oneLine(i.name, 200)}${i.system.level ? ` · Level ${i.system.level}` : ""}`, cite: cite(i.system), text: refText(body, i),
+        line: oneLine(i.system.improvedSkill ? `Skill: ${i.system.improvedSkill}` : /^Senses: /.test(i.system.notes ?? "") ? i.system.notes : "", 200) })),
+      // Cyberware and bioware (docs/PLAN-sheet-ware-reference.md §2): only those with a description; the tables list the rest.
+      ...of("cyberware").map(i => wareRef(body, i, "cyberware", [i.system.rating ? `Rating ${i.system.rating}` : "", `Essence ${num(essenceOf(i, items, sys.race))}`,
+        i.system.grade && i.system.grade !== "standard" ? cap(String(i.system.grade)) : ""])),
+      ...of("bioware").map(i => wareRef(body, i, "bioware", [i.system.rating ? `Rating ${i.system.rating}` : "", cap(String(i.system.grade || "standard")), `Body Cost ${num(bodyCostOf(i, items))}`]))]
+      .filter(e => e.text || (e.kind !== "cyberware" && e.kind !== "bioware"))
   };
+  m.legend = legendOf(m);
+  return m;
+}
+/** One implant's description entry: the heading bounded like every reference heading (r1 #8). */
+function wareRef(body, i, kind, line) {
+  const spare = i.system.installed === false ? " (spare, not installed)" : "";   // kept whole when the modules are cut (code r1 #3)
+  const name = oneLine(plain(i.name) + (i.system.modules?.length ? ` (${i.system.modules.map(x => plain(x.name)).join(", ")})` : ""), 200 - spare.length) + spare;
+  // Only Cybertechnology's table-only tail, and only when it IS the item's citation (it repeats the cite line); any
+  // other parenthesis stays (plan r1 #6, code r1 #2).
+  const c = i.system.citation, text = refText(body, i);
+  return { kind, name, cite: cite(i.system), line: line.filter(Boolean).join(" · "),
+    text: c?.book === "ct" ? text.replace(new RegExp(`\\s*\\(Cybertechnology, table p\\.${Number(c.page)}\\.\\)$`), "") : text };
+}
+/** The section title the description pages carry: unchanged "Spells and powers" unless implants are there too. */
+export function referenceTitle(ref) {
+  const has = (k) => ref.some(e => (e.kind ?? "magic") === k);
+  if (!has("cyberware") && !has("bioware")) return "Spells and powers";
+  const parts = [ref.some(e => e.kind === "spell") && "spells", ref.some(e => e.kind === "power") && "adept powers", has("cyberware") && "cyberware", has("bioware") && "bioware"].filter(Boolean);
+  const t = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return t[0].toUpperCase() + t.slice(1);
+}
+
+const LEGEND_TITLES = Object.fromEntries(Object.entries(BOOKS).map(([k, b]) => [bookCode(k), b.title]));
+const KNOWN_CODE = new RegExp(`\\b(${Object.keys(LEGEND_TITLES).join("|")}) p\\.\\s?\\d`, "g");
+/**
+ * The footer's book legend (docs/PLAN-sheet-ware-reference.md §1): every code a cite on the sheet prints, plus known
+ * codes the description text keeps ("SSC p.86"); known books in BOOKS order, then at most 3 unknown codes and a count.
+ */
+export function legendOf(m) {
+  const cites = [m.cyberware, m.gear, m.spells, m.bioware, m.qualities, m.foci, m.vehicles, m.powers].flatMap(rows => (rows ?? []).map(r => r.at(-1)))
+    .concat((m.reference ?? []).map(e => e.cite));
+  const codes = new Set(cites.map(c => /^([A-Z0-9]{1,8}\??) p\./.exec(c ?? "")?.[1]).filter(Boolean));
+  for (const e of m.reference ?? []) for (const x of `${e.line} ${e.text}`.matchAll(KNOWN_CODE)) codes.add(x[1]);
+  const known = Object.keys(LEGEND_TITLES).filter(c => codes.has(c)).map(c => `${c} ${LEGEND_TITLES[c]}`);
+  const unknown = [...codes].filter(c => !LEGEND_TITLES[c]);
+  return [...known, ...unknown.slice(0, 3).map(c => `${c} (book not in this app's list)`),
+    ...(unknown.length > 3 ? [`+${unknown.length - 3} other codes not in this app's list`] : [])];
 }
 /** A spell's or power's description, as plain text (HTML from Foundry is flattened). A power's "Senses: …" note is its
  *  choice, never its description. */

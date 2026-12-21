@@ -128,7 +128,7 @@ export default async function documentRoutes(app) {
     const font = req.query.font ?? (req.session.user.prefs?.readableFont ? "readable" : "standard");   // the user's preference by default
     const portrait = await L.portraitOf(req.ctx, me(req), req.params.id, body);   // the body already fetched (r1 #4, r2 #4)
     body._linked = await L.linkedVehicles(req.ctx.db, me(req), body);   // read now, never stored (PLAN-garage 7)
-    body._texts = bookTexts(app.catalog, body.actor?.items);   // the spells' and powers' descriptions (1.12.0), never stored
+    body._texts = bookTexts(app.catalog, body.actor?.items);   // spells', powers' and implants' descriptions (1.12.0; 1.18.0), never stored
     const pdf = await renderSheetPdf(body, { paper: req.query.paper ?? "letter", font, style: req.query.style ?? SHEET_STYLE_KEYS[0], portrait });
     reply.header("content-disposition", `inline; filename="sheet-${document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
     return pdf;

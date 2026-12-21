@@ -96,7 +96,8 @@ export const SECTIONS = [
         "Choose a **style** (Fohawk, Fohawk ink saver, Classic, Record Sheet, Printout or Dossier), the **paper** (Letter or A4) and the **font**, then **Print sheet**.",
         "The **Record Sheet** is laid out like the core book's Character Record Sheet (p.285–286): the same boxes on two pages, blank lines left for pencil. What doesn't fit a box continues on page 3. Sex, age and description stay blank: write them in. The Cyberdeck box shows the deck as stored, and a program size that changes under a Foundry VR2.0 setting is listed after page 2.",
         "Nothing is ever cut off: long sections continue on more pages. The header names the lifestyle: the one bought, or Street.",
-        "A magician or an adept gets **Spells and powers** pages at the end: each spell with its Force, type, range, duration, target and drain, each adept power with its level, and what it does, from the book. The table card leaves them out.",
+        "Description pages at the end say what things do, from the book: each spell with its Force, type, range, duration, target and drain, each adept power with its level, and each cyberware and bioware item with its rating and Essence or Body Cost. The table card leaves them out.",
+        "Every page's footer explains the book codes the sheet uses: **SR2** is the core book, **CT** Cybertechnology, **ST** Shadowtech, and so on.",
         "The PDFs are tagged for screen readers: headings, tables with headers, the condition monitors read as boxes marked." ] },
       { id: "card", title: "The table card", steps: [
         "Tick the attacks, skills, cyberware, spells and powers that go on the one-page **card**, then **Print card**. The page says whether it fits and which rows run over." ] },
