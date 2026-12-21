@@ -178,6 +178,8 @@ style × paper × font (Berserker, a book vehicle, a blank design, a 30-item veh
       Vanquisher on the Remote Turret, the MP-LMG on the fixed mount with its conversion kit, 13 mods, 1,657,150¥, and
       the notes' "Not imported from Foundry" line.
 - [ ] Change the style on a character's Print tab to Record Sheet and paper to A4; print the vehicle again: it uses them.
+- [ ] Save the vehicle PDF from the browser: its name is "<vehicle name>-vehicle-sheet.pdf"; a character's sheet and
+      card save as "<name>-sheet.pdf" and "<name>-card.pdf" (1.20.2).
 - [ ] A book vehicle (Citymaster): its notes print the cruising/maximum speed. A book vehicle with a heavy weapon on a hardpoint: the Mount column says "Hardpoint".
 - [ ] A new blank design: the sheet says NOT FINISHED and lists the problems; no stats; price "Unfinished".
 - [ ] Open the PDF with a screen reader: the title is a heading, the monitor reads "Vehicle condition monitor: 0 of 10

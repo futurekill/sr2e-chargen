@@ -125,6 +125,8 @@ export default async function documentRoutes(app) {
   app.get("/:id/revisions/:n", { schema: { params: idParams } }, (req) => L.getRevision(req.ctx, me(req), req.params.id, Number(req.params.n)));
   app.post("/:id/revisions/:n/restore", { schema: { params: idParams, headers: keyHeader, querystring: noQuery, body: revisionBody } },
     (req) => L.restoreRevision(req.ctx, me(req), req.params.id, Number(req.params.n), req.body, key(req)));
+  /** A download's name from the document's name: ASCII letters, digits, spaces as dashes; `fallback` when none is left. */
+  const fileName = (n, fallback = "character") => String(n).replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || fallback;
   // The printable sheet (docs/PLAN-sheet.md; vehicles: docs/PLAN-vehicle-sheet.md): rate-limited per user, one render at a time server-wide.
   app.get("/:id/sheet.pdf", { config: { rateLimit: { max: 6, timeWindow: "1 minute", keyGenerator: (req) => `sheet:${me(req)}` } },
     schema: { params: idParams, querystring: { type: "object", additionalProperties: false, properties: { paper: { enum: ["letter", "a4"] }, font: { enum: ["standard", "readable"] }, t: { type: "string", pattern: "^[0-9]{1,16}$" }, style: { enum: [...SHEET_STYLE_KEYS] } } } } },
@@ -140,7 +142,7 @@ export default async function documentRoutes(app) {
       body._sheet = { price: vehiclePrice(body, tables, r), design: r && { budgets: r.budgets ?? null, problems: r.problems ?? [], valid: !!r.valid },
         chassis: c ? tables.chassis?.[c.chassisKey]?.name ?? "" : "", plant: pp ? pp.label ?? pp.name ?? "" : "" };
       const pdf = await renderSheetPdf(body, { kind: "vehicle", paper: req.query.paper ?? "letter", font, style: req.query.style ?? SHEET_STYLE_KEYS[0] });
-      reply.header("content-disposition", `inline; filename="vehicle-${document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
+      reply.header("content-disposition", `inline; filename="${fileName(body.name, "vehicle")}-vehicle-sheet.pdf"`).header("cache-control", "no-store").type("application/pdf");
       return pdf;
     }
     if (document.kind !== "character") return reply.code(409).send({ error: "Only a character or a vehicle has a sheet.", code: "wrong-kind" });
@@ -148,7 +150,7 @@ export default async function documentRoutes(app) {
     body._linked = await L.linkedVehicles(req.ctx.db, me(req), body);   // read now, never stored (PLAN-garage 7)
     body._texts = bookTexts(app.catalog, body.actor?.items);   // spells', powers' and implants' descriptions (1.12.0; 1.18.0), never stored
     const pdf = await renderSheetPdf(body, { paper: req.query.paper ?? "letter", font, style: req.query.style ?? SHEET_STYLE_KEYS[0], portrait });
-    reply.header("content-disposition", `inline; filename="sheet-${document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
+    reply.header("content-disposition", `inline; filename="${fileName(body.name)}-sheet.pdf"`).header("cache-control", "no-store").type("application/pdf");
     return pdf;
   });
   // NPC strips (docs/PLAN-strip-sheet.md 5): up to 25 of the user's characters and NPCs, five to a page, in the order
@@ -199,7 +201,7 @@ export default async function documentRoutes(app) {
     const c = await characterOf(req, reply);
     if (!c) return reply;
     const pdf = await renderSheetPdf(c.body, cardOpts(req, c.body, false));
-    reply.header("content-disposition", `inline; filename="card-${c.document.id}.pdf"`).header("cache-control", "no-store").type("application/pdf");
+    reply.header("content-disposition", `inline; filename="${fileName(c.body.name)}-card.pdf"`).header("cache-control", "no-store").type("application/pdf");
     return pdf;
   });
   // Portraits (docs/PLAN-portrait.md): the raw image as the body, parsed as a Buffer only inside this plugin.
@@ -244,7 +246,6 @@ export default async function documentRoutes(app) {
     reply.header("content-disposition", `attachment; filename="statblock-${document.id}.md"`).type("text/markdown; charset=utf-8");
     return statBlock(sheetModel(body));
   });
-  const fileName = (n) => String(n).replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "character";
   app.get("/:id/foundry", { schema: { params: idParams } }, async (req, reply) => {
     const { document, body } = await L.getDocument(req.ctx, me(req), req.params.id);
     reply.header("content-disposition", `attachment; filename="fvtt-Actor-${fileName(body.name)}${document.kind === "npc" ? `-${document.id}` : ""}.json"`).type("application/json");

@@ -276,6 +276,8 @@ test("the printable sheet: a character's PDF, rendered in a separate process; dr
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers["content-type"], "application/pdf");
   assert.equal(res.rawPayload.subarray(0, 5).toString(), "%PDF-");
+  assert.match(res.headers["content-disposition"], /filename="Sheet-Test-sheet\.pdf"/, "named after the character (1.20.2)");
+  assert.match((await razor.call("GET", `${D}/${id}/card.pdf`)).headers["content-disposition"], /filename="Sheet-Test-card\.pdf"/);
   assert.equal((await razor.call("GET", `${D}/${id}/sheet.pdf?paper=legal`)).statusCode, 400);
   // The client stamps every print link with t (client/src/lib/fresh.js) so browsers never show a stale copy (1.11.1).
   for (const kind of ["sheet.pdf", "card.pdf"]) assert.equal((await razor.call("GET", `${D}/${id}/${kind}?t=1765400000000`)).statusCode, 200, `${kind} takes t`);

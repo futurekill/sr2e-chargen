@@ -152,7 +152,7 @@ test("server: a vehicle prints; an NPC doesn't; another user's vehicle is not fo
   const v = (await boss("POST", `${D}/vehicles/import`, berserkerFile())).json().document.id;
   const res = await boss("GET", `${D}/${v}/sheet.pdf?style=record&paper=a4&t=1`);
   assert.equal(res.statusCode, 200, res.body);
-  assert.equal(res.headers["content-type"], "application/pdf"); assert.match(res.headers["content-disposition"], /vehicle-/);
+  assert.equal(res.headers["content-type"], "application/pdf"); assert.match(res.headers["content-disposition"], /filename="Berserker-vehicle-sheet\.pdf"/, "named after the vehicle");
   assert.equal(res.rawPayload.subarray(0, 5).toString(), "%PDF-");
   // What the route computed reaches the page: stats with mods, the mounts, the price (code r1 #6).
   const doc = await pdfDocument({ data: new Uint8Array(res.rawPayload), useSystemFonts: false, isEvalSupported: false }).promise;

@@ -3,6 +3,13 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.20.2 — 2026-12-21
+
+### Changed
+- **Printed PDFs are named after what they print**, not an id: "Berserker-vehicle-sheet.pdf",
+  "Melvin-Mel-Offaleater-sheet.pdf" and "…-card.pdf". Letters outside A–Z are left out of the name. Asked for at the
+  table.
+
 ## 1.20.1 — 2026-12-21
 
 ### Added
