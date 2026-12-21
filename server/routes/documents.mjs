@@ -104,6 +104,12 @@ export default async function documentRoutes(app) {
   const pinned = () => app.catalog?.manifest?.pins?.find(p => p.id === "sr2e")?.version ?? null;
   app.post("/characters/import", { ...BIG, schema: { headers: keyHeader, querystring: noQuery, body: { type: "object" } } },
     (req) => L.importCharacter(req.ctx, me(req), req.body, key(req), pinned()));
+  // A Garage vehicle or an NPC from Foundry (docs/PLAN-import-vehicles-npcs.md 4).
+  const byUuid = (u) => { const c = app.catalog; if (!c || typeof u !== "string") return null; c.byUuid ??= new Map([...c.byId.values()].filter(e => e.uuid).map(e => [e.uuid, e])); return c.byUuid.get(u)?.id ?? null; };
+  app.post("/vehicles/import", { ...BIG, schema: { headers: keyHeader, querystring: noQuery, body: { type: "object" } } },
+    (req) => L.importActor(req.ctx, me(req), "vehicle", req.body, key(req), { lookup: (cid) => entryOf(app.catalog, cid), byUuid, tables: app.catalog?.design ?? null, pinnedVersion: pinned() }));
+  app.post("/npcs/import", { ...BIG, schema: { headers: keyHeader, querystring: noQuery, body: { type: "object" } } },
+    (req) => L.importActor(req.ctx, me(req), "npc", req.body, key(req), { pinnedVersion: pinned() }));
   app.post("/characters", { schema: { headers: keyHeader, querystring: noQuery, body: characterBody } }, (req) => L.createCharacter(req.ctx, me(req), req.body, key(req)));
   app.post("/vehicles", { schema: { headers: keyHeader, querystring: noQuery, body: vehicleBody } }, (req) => L.createVehicle(req.ctx, me(req), req.body, key(req), (cid) => entryOf(app.catalog, cid), app.catalog?.design ?? null));
   app.post("/npcs", { schema: { headers: keyHeader, querystring: noQuery, body: npcBody } }, (req) => L.createNpc(req.ctx, me(req), req.body, key(req), (cid) => app.catalog?.npcs?.get(cid) ?? null));
@@ -230,7 +236,7 @@ export default async function documentRoutes(app) {
   app.get("/:id/foundry", { schema: { params: idParams } }, async (req, reply) => {
     const { document, body } = await L.getDocument(req.ctx, me(req), req.params.id);
     reply.header("content-disposition", `attachment; filename="fvtt-Actor-${fileName(body.name)}${document.kind === "npc" ? `-${document.id}` : ""}.json"`).type("application/json");
-    if (document.kind === "vehicle") return vehicleToFoundry(vehicleActor(body), pinned());   // the Garage (PLAN-garage 8)
+    if (document.kind === "vehicle") return vehicleToFoundry(vehicleActor(body), pinned(), body.catalogId);   // the Garage (PLAN-garage 8)
     if (document.kind === "npc") return vehicleToFoundry(npcActor(body), pinned());   // the same actor-file shape (PLAN-npc-builder 3)
     if (document.kind !== "character") return reply.code(404).send({ error: "Only a character, a vehicle or an NPC exports to Foundry.", code: "not-found" });
     return toFoundryActor(body, pinned());
@@ -243,7 +249,7 @@ export default async function documentRoutes(app) {
     if (!v?.source) return reply.code(404).send({ error: "No such vehicle on this character.", code: "not-found" });
     // The character's id and the key keep two same-name vehicles apart (PLAN-play-vehicles r2 #3).
     reply.header("content-disposition", `attachment; filename="fvtt-Actor-${fileName(v.source.name)}-${document.id}-${req.params.key}.json"`).type("application/json");
-    return vehicleToFoundry(v.source, pinned());
+    return vehicleToFoundry(v.source, pinned(), v.catalogId);
   });
   app.get("/:id/download", { schema: { params: idParams } }, async (req, reply) => {
     const { document, body } = await L.getDocument(req.ctx, me(req), req.params.id);

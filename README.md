@@ -603,10 +603,18 @@ as a Foundry actor file. In Foundry: create an Actor of type Character, right-cl
 **Import Data** and pick the file. Set the portrait yourself: Foundry stores image paths, not images.
 
 **Foundry → App.** In Foundry, right-click a finished character and choose **Export Data**. In the app's library,
-choose "Import a character from Foundry…". The character arrives finished, ready for play (Karma, nuyen, condition).
+choose "Import from Foundry…". The character arrives finished, ready for play (Karma, nuyen, condition).
 A character still in creation, from a newer system version than the app knows, or with bad numbers is refused with
 the reason. Effects, the portrait, and in-play state stay in Foundry. Foundry's Export Data leaves out each item's
 compendium source, so imported items show no source link.
+
+The same button takes a **vehicle** or an **NPC** actor. A vehicle goes into your garage, rebuilt from the app's
+catalog: a Rigger 2 design from its Workshop choices and mods, a book vehicle from its mounted weapons and cargo. So
+its price and stats are the books', never the file's. A part the catalog doesn't have (an after-build customization,
+for example) is left out; the vehicle's notes list it, and the character page shows the list beside the Buy buttons.
+A vehicle that isn't a Workshop design or a catalog vehicle is refused: build it in the Workshop. An NPC keeps its
+stat block, items, item effects and biography; numbers outside the app's limits, or an effect on the actor itself
+(not on an item), refuse it with the reason.
 
 ## Documents
 

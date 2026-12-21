@@ -3,6 +3,18 @@
 Every change people can see goes under **Unreleased** in the same commit. A release retitles that section and its
 notes come from it.
 
+## 1.19.0 — 2026-12-21
+
+### Added
+- **Import a vehicle or an NPC from Foundry.** The Library's button is now **Import from Foundry…**: a character, a
+  vehicle or an NPC actor file (Foundry's Export Data). A vehicle goes into your garage. It is rebuilt from the app's
+  catalog (a Rigger 2 design from its Workshop choices and mods, a book vehicle from its weapons and cargo), so its
+  price and stats are the books', not the file's. Parts the catalog doesn't have, such as after-build customizations,
+  are left out; the vehicle's notes list them, and so does the character page beside its Buy buttons. An NPC keeps
+  its stat block, items, item effects and biography; every number the app reads is checked first.
+- A Foundry download of a book vehicle (from the garage, or bought by a character) now carries its catalog id, so it
+  imports back.
+
 ## 1.18.1 — 2026-12-20
 
 ### Changed

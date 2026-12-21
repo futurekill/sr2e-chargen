@@ -168,6 +168,17 @@ bonding (p.46, p.137), refusals.
   character that breaks the rules (Essence below 0), numbers the app can't use (a Karma or rating that isn't a whole number).
 - `test/fixtures/foundry-export-0.161.0.json` is a real Export Data file; replace it when the system's schema changes.
 
+## Vehicle and NPC import (PLAN-import-vehicles-npcs)
+- Library → Import from Foundry… with `test/fixtures/foundry-vehicle-berserker.json`: the vehicle opens in the
+  Workshop, price 1,657,150¥; its notes start "Not imported from Foundry:" with the five customizations. On a
+  character in creation, the Resources tab's "From your garage" row shows the same list beside Buy at creation; in
+  play, choosing it in "Or one from your garage" shows it beside Buy.
+- Download a book vehicle from the garage, then import the file: the same price, its notes once.
+- Download an NPC (Foundry button), import it: the same stat block; Print → strips works.
+- Refused with a reason: a vehicle that isn't a Workshop design or catalog vehicle, a mod rating over 20, broken
+  mount links, an NPC with an attribute 0 or an effect on the actor itself, any other actor type.
+- Automatic: test/foundry-import.test.mjs (tampered prices, reversed item order, every book NPC round trip).
+
 ## Implants with their own rules (M5i)
 - With Cybertechnology on, buy Wired Reflexes 2 and a Reaction Enhancer +6 and +1: Reaction counts +6 from the
   enhancers; the rules check warns "+1 lost".

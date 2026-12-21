@@ -7,6 +7,7 @@
  * the numbers come from the system's npc-rules.mjs, which Foundry's NPCData uses too.
  */
 import { Refusal } from "./creation.mjs";
+import { checkEnvelope, checkItemIds } from "./foundry.mjs";
 import { derive } from "./derive.mjs";
 import { NPC_ATTRS, npcExperiencePct, npcExperienced, npcWithEffects, npcDerived, npcThreat, PROFESSIONAL_RATINGS, wornArmorTotals, TABLES, RACE_KEYS } from "./rules.mjs";
 
@@ -282,4 +283,90 @@ export function npcActor(body) {
   const extra = paras.map(p => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
   if (extra) a.system.biography = `${a.system.biography ?? ""}${extra}`;
   return a;
+}
+
+/* ── Import from Foundry (docs/PLAN-import-vehicles-npcs.md 3) ─────────────────────────────────────────────── */
+
+const wholeIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const numIn = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+const bad = (what) => { throw new Refusal(`The NPC's ${what} is out of range or misshapen.`); };
+/** Every system field the app reads, bounded (before AND after the items' effects: r2 #4, r3 #3, r4 #1). */
+function checkSystem(s) {
+  for (const a of NPC_ATTRS) {
+    if (!wholeIn(s[a].base, 1, MAX_ATTR)) bad(`${a}`);
+    if (!wholeIn(s[a].mod, -99, 99)) bad(`${a} modifier`);
+    if (s[a].base + s[a].mod < 1 || s[a].base + s[a].mod > MAX_ATTR) bad(`${a} total`);   // code review r1 #2
+  }
+  if (!wholeIn(s.reaction.mod, -99, 99)) bad("Reaction modifier");
+  if (!wholeIn(s.initiative.dice, 0, 10) || !wholeIn(s.initiative.mod, -99, 99)) bad("Initiative");
+  if (!wholeIn(s.armor.ballistic, 0, 99) || !wholeIn(s.armor.impact, 0, 99)) bad("armor");
+  if (!wholeIn(s.combatPoolBonus, -99, 99)) bad("Combat Pool bonus");
+  if (!numIn(s.essence.value, 0, 99) || !numIn(s.essence.max, 0, 99)) bad("Essence");
+  if (!numIn(s.bodyIndex.value, 0, 99)) bad("Body Index");
+  if (!wholeIn(s.magic.value, 0, 99) || !wholeIn(s.magic.max, 0, 99) || !MAGIC_TYPES.includes(s.magic.type) || !TRADITIONS.includes(s.magic.tradition)
+    || typeof s.magic.totem !== "string" || s.magic.totem.length > 60) bad("Magic");
+  if (s.dicePools !== undefined) {
+    if (!s.dicePools || typeof s.dicePools !== "object") bad("dice pools");
+    for (const p of Object.values(s.dicePools)) {
+      if (!p || typeof p !== "object") bad("dice pools");
+      for (const k of ["value", "max"]) if (p[k] !== undefined && !wholeIn(p[k], 0, 99)) bad("dice pools");
+    }
+  }
+  if (!RACE_KEYS.includes(s.race)) bad("race");
+  if (!wholeIn(s.professionalRating, 1, 4)) bad("Professional Rating");
+  if (!wholeIn(s.threatRating, 0, MAX_THREAT)) bad("Threat Rating");
+  if (!wholeIn(s.nuyen, 0, MAX_NUYEN)) bad("nuyen");
+  if (typeof s.biography !== "string" || s.biography.length > 100_000) bad("biography");
+}
+/** An image path Foundry serves: relative, or https (never javascript:, data: or another scheme). */
+const safeImg = (v) => typeof v === "string" && v.length > 0 && v.length <= 500 && v === v.trim() && ![...v].some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) && (/^https:\/\//i.test(v) || !/^[a-z][a-z0-9+.-]*:/i.test(v)) && !/^\/\//.test(v) ? v : null;
+function checkItem(i) {
+  if (i.name.length > 200) throw new Refusal("An item's name in the file is over 200 characters.");
+  const s = i.system, what = String(i.name).slice(0, 80);
+  if (s.rating != null && !wholeIn(s.rating, 0, 99)) throw new Refusal(`${what}: its rating isn't a whole number from 0 to 99.`);
+  if (i.type === "armor" && (!wholeIn(s.ballistic ?? 0, 0, 99) || !wholeIn(s.impact ?? 0, 0, 99))) throw new Refusal(`${what}: its armor isn't a whole number from 0 to 99.`);
+  const fx = i.effects ?? [];
+  if (!Array.isArray(fx) || fx.length > 20) throw new Refusal(`${what}: it has more than 20 effects.`);
+  for (const e of fx) {
+    const ch = e?.changes ?? e?.system?.changes ?? [];   // where npcWithEffects reads them (code review r1 #3)
+    if (!e || typeof e !== "object" || !Array.isArray(ch)) throw new Refusal(`${what}: an effect is misshapen.`);
+    for (const c of ch) if (!c || typeof c.key !== "string" || c.key.length > 200 || !wholeIn(c.mode, 0, 5)
+      || !((typeof c.value === "string" && c.value.length <= 200) || (typeof c.value === "number" && Number.isFinite(c.value))))
+      throw new Refusal(`${what}: an effect is misshapen.`);
+  }
+}
+
+/** A Foundry NPC actor file as an NPC body: its data kept, every number the app reads bounded. */
+export function npcFromFoundry(json, { pinnedVersion = null } = {}) {
+  checkEnvelope(json, "npc", pinnedVersion, "Only an NPC actor can be imported here.");
+  if (!json.system || typeof json.system !== "object" || Array.isArray(json.system)) throw new Refusal("The file has no NPC data.");
+  const items = json.items ?? [];
+  checkItemIds(items, MAX_NPC_ITEMS, "An NPC file");
+  items.forEach(checkItem);
+  for (const e of Array.isArray(json.effects) ? json.effects : [])   // the body keeps none (r2 #5)
+    if (Array.isArray(e?.changes) && e.changes.length) throw new Refusal(`${String(e.name ?? "An effect").slice(0, 80)} is an effect on the actor itself: move it to an item or remove it in Foundry first.`);
+  const name = cleanName(json.name);
+  const body = blankBody(name);
+  for (const a of NPC_ATTRS) if (json.system[a] !== undefined && (!json.system[a] || typeof json.system[a] !== "object")) bad(a);
+  const sys = filled(json.system);
+  checkSystem(sys);
+  body.actor.system = sys;
+  body.actor.items = items.map(i => { const c = structuredClone(i); delete c.folder; delete c.sort; delete c.ownership; return c; });
+  checkSystem(npcWithEffects(sys, body.actor.items).system);
+  const high = Math.max(0, ...items.map(i => (/^gn\d{14}$/.test(i._id) ? Number(i._id.slice(2)) : 0)));
+  body.nextItem = high + 1;   // ids kept (item links), so a later addItem starts past them (r1 #2)
+  body.actor.img = safeImg(json.img) ?? body.actor.img;
+  const t = json.prototypeToken;
+  if (t && typeof t === "object") {
+    const tok = { name };
+    const src = safeImg(t.texture?.src);
+    if (src) tok.texture = { src };
+    for (const k of ["width", "height"]) if (numIn(t[k], 0.25, 50)) tok[k] = t[k];
+    for (const k of ["lockRotation", "actorLink"]) if (typeof t[k] === "boolean") tok[k] = t[k];
+    body.actor.prototypeToken = tok;
+  }
+  const v = npcView(body);
+  const finite = (o) => Object.values(o).every(x => (typeof x === "number" ? Number.isFinite(x) : x && typeof x === "object" ? finite(x) : true));
+  if (!finite(v)) throw new Refusal("The NPC's numbers can't be worked out.");
+  return body;
 }

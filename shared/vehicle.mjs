@@ -7,6 +7,7 @@
  * (`flags.sr2e.cargo`), each with its own id from `nextItem`. Rules: core book p.251–253 (sr2e module/rules/vehicle-mounts.mjs).
  */
 import { Refusal } from "./creation.mjs";
+import { checkEnvelope, checkItemIds } from "./foundry.mjs";
 import { mountKindFor, mountPointsOf, mountedWeaponCost, LAUNCHER_MUNITIONS, designVehicle, blankDesign, workshopUpdate, chassisArt,
   engineMods, choiceFor, modBuildContext, designModProblems, checkChoices, vehicleTypeFor,
   mountProblems, mountUse, removalProblem, mountOf, weaponClassOf, fitProblem, kitFor, CONVERSION_KITS } from "./rules.mjs";
@@ -269,6 +270,112 @@ export function vehiclePrice(body, tables = null) {
   const weapons = body.actor.items.filter(i => i.flags?.sr2e?.mount).reduce((t, i) => t + mountedWeaponCost(i.system?.cost, docIdOf(i.flags.sr2e.catalogId)), 0);
   const cargo = cargoOf(body);
   return { total: vehicle + points + weapons + cargo, vehicle, points, weapons, cargo, unfinished: false, problems: [] };
+}
+
+/* ── Import from Foundry (docs/PLAN-import-vehicles-npcs.md 2) ─────────────────────────────────────────────── */
+
+/** HTML notes back to the plain text vehicleActor wrote them from (paragraphs, line breaks, entities). */
+function notesText(html) {
+  const ent = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  return String(html ?? "").split(/<\/p\s*>/i).map(p => {
+    let t = p.replace(/<br\s*\/?>/gi, "\n"), was;
+    do { was = t; t = t.replace(/<[^>]*>/g, ""); } while (t !== was);
+    return t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+      const cp = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : /^#\d/.test(e) ? Number(e.slice(1)) : null;
+      return cp !== null ? (cp <= 0x10ffff ? String.fromCodePoint(cp) : "") : ent[e.toLowerCase()] ?? m;
+    }).trim();
+  }).filter(Boolean).join("\n\n");
+}
+
+/**
+ * A Foundry vehicle actor file as a Garage vehicle body: REPLAYED through the app's own operations from catalog
+ * entries, never copied (a garage vehicle can be bought, and its price comes from its items). An item the catalog
+ * can't name is left out and listed; a catalogued item an operation refuses refuses the whole import.
+ * `lookup(catalogId)`: a catalog entry; `byUuid(uuid)`: a catalog id or null. Returns `{ body, dropped }`.
+ */
+export function vehicleFromFoundry(json, { lookup = () => null, byUuid = () => null, tables = null, pinnedVersion = null } = {}) {
+  checkEnvelope(json, "vehicle", pinnedVersion, "Only a vehicle actor can be imported here.");
+  const items = json.items ?? [];
+  checkItemIds(items, MAX_VEHICLE_ITEMS * 2, "A vehicle file");
+  const name = cleanName(json.name);
+  const fl = (i) => (i.flags?.sr2e && typeof i.flags.sr2e === "object" ? i.flags.sr2e : {});
+  const named = (i) => typeof fl(i).catalogId === "string" && !!lookup(fl(i).catalogId);
+  const dropped = [];
+  // Only what the catalog can't name is left out; a catalogued part with no place refuses (code review r1 #1).
+  const leave = (i) => {
+    if (named(i)) throw new Refusal(`${String(i.name).slice(0, 80)} is in the catalog but has no place on this vehicle in the file: fix it in Foundry first.`);
+    dropped.push(String(i.name).replace(/\s+/g, " ").trim().slice(0, 120));
+  };
+  const op = (b, o) => applyVehicleOp(b, o, lookup, { tables });
+  const design = json.system?.design;
+  let b, base = "";
+  if (design && typeof design === "object" && design.version === 2) {
+    if (!design.choices || typeof design.choices !== "object" || Array.isArray(design.choices)) throw new Refusal("The file's design has no choices.");
+    const { dbwSplit, ...first } = design.choices;
+    b = op(newDesignedVehicle(tables, name), { op: "setDesign", design: first });   // the split needs its drive-by-wire mod
+    const ids = new Set(items.map(i => i._id)), mods = new Map();
+    for (const i of items) {
+      const f = fl(i);
+      if (f.mountId !== undefined && !items.some(m => m._id === f.mountId && fl(m).designMod)) throw new Refusal(`${i.name}: its mount link is broken in the file.`);
+      if (f.kitFor !== undefined && !ids.has(f.kitFor)) throw new Refusal(`${i.name}: its weapon link is broken in the file.`);
+    }
+    // Mods in passes (a mod needing Sensors or a remote interface lands once that one is in; r1 #3).
+    let pending = items.filter(i => fl(i).designMod && !fl(i).kitFor);
+    for (const i of pending.filter(i => !named(i))) leave(i);
+    pending = pending.filter(named);
+    for (const i of pending) {
+      const e = lookup(fl(i).catalogId);
+      if (modRated(e.system) && !(Number.isInteger(i.system.rating) && i.system.rating >= 1 && i.system.rating <= MAX_MOD_RATING))
+        throw new Refusal(`${i.name}: its rating isn't a whole number from 1 to ${MAX_MOD_RATING}.`);   // never clamped (r2 #3)
+    }
+    let last = null;
+    for (let progress = true; pending.length && progress;) {
+      progress = false;
+      for (const i of [...pending]) {
+        try {
+          b = op(b, { op: "addDesignMod", catalogId: fl(i).catalogId, rating: modRated(lookup(fl(i).catalogId).system) ? i.system.rating : 1 });
+          mods.set(i._id, b.actor.items.at(-1)._id);
+          pending = pending.filter(x => x !== i); progress = true;
+        } catch (e) { if (!(e instanceof Refusal)) throw e; last ??= e; }
+      }
+      if (progress) last = null;
+    }
+    if (pending.length) throw last;
+    for (const i of items.filter(i => i.type === "weapon" && fl(i).mountId !== undefined)) {
+      if (!named(i) || !mods.has(fl(i).mountId)) { leave(i); continue; }   // its mount wasn't in the catalog: a catalogued weapon refuses (code review r2)
+      b = op(b, { op: "mountDesignWeapon", catalogId: fl(i).catalogId, mountId: mods.get(fl(i).mountId) });
+    }
+    if (dbwSplit !== undefined) b = op(b, { op: "setDesign", design: design.choices });
+    // Kits come back with their weapons; anything else unflagged has no place in a design.
+    for (const i of items.filter(i => !fl(i).designMod && !(i.type === "weapon" && fl(i).mountId !== undefined) && !fl(i).cargo)) leave(i);
+  } else {
+    const cid = typeof json.flags?.sr2e?.catalogId === "string" ? json.flags.sr2e.catalogId : byUuid(json._stats?.compendiumSource);
+    const entry = cid ? lookup(cid) : null;
+    if (!entry || entry.type !== "vehicle")
+      throw new Refusal("This vehicle isn't from the app's catalog or the Rigger 2 Workshop, so its price can't be checked: build it in the Workshop.");
+    b = newVehicle(entry, name);
+    base = String(entry.actorSource?.system?.notes ?? "");
+    for (const i of items.filter(i => !fl(i).cargo)) {
+      if (i.type === "weapon" && (fl(i).mount === "hardpoint" || fl(i).mount === "firmpoint") && named(i))
+        b = op(b, { op: "mountWeapon", catalogId: fl(i).catalogId, kind: fl(i).mount });
+      else leave(i);
+    }
+  }
+  for (const i of items.filter(i => fl(i).cargo)) {
+    if (!named(i)) { leave(i); continue; }
+    b = op(b, { op: "addGear", catalogId: fl(i).catalogId, quantity: fl(i).quantity });
+  }
+  if (b.design) {
+    const r = designResult(b, tables);
+    if (!r.valid && r.problems?.length) throw new Refusal(`The imported design isn't valid: ${r.problems[0].msg ?? r.problems[0]}.`);
+  }
+  let raw = typeof json.system?.notes === "string" ? json.system.notes : "";
+  if (base && raw.startsWith(base)) raw = raw.slice(base.length);   // the catalog's own notes come back with newVehicle (r1 #5)
+  const note = dropped.length ? `Not imported from Foundry: ${dropped.join(", ")}. The app has no place for them (after-build customizations, or parts not in its catalog); add them in Foundry.` : "";
+  const text = [note, notesText(raw)].filter(Boolean).join("\n\n");
+  if (text) b = op(b, { op: "setNotes", notes: text });
+  if (dropped.length) b.importDropped = dropped;
+  return { body: b, dropped };
 }
 
 /** The sourcebooks a garage vehicle needs (PLAN-workshop 3.2): Rigger 2 for a design, and every item's cited book. */

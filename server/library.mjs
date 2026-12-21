@@ -12,9 +12,10 @@ import { Refused } from "./auth/accounts.mjs";
 import { sha256 } from "./auth/tokens.mjs";
 import { newCharacter, applyOp, Refusal, diceFor, validate, garagePurchases } from "../shared/creation.mjs";
 import { fromFoundryActor } from "../shared/foundry.mjs";
-import { newVehicle, newDesignedVehicle, applyVehicleOp, vehicleActor, vehiclePrice, vehicleBooks } from "../shared/vehicle.mjs";
+import { newVehicle, newDesignedVehicle, applyVehicleOp, vehicleActor, vehiclePrice, vehicleBooks, vehicleFromFoundry } from "../shared/vehicle.mjs";
 import { derive } from "../shared/derive.mjs";
-import { newNpc, applyNpcOp } from "../shared/npc.mjs";
+import { newNpc, applyNpcOp, npcFromFoundry } from "../shared/npc.mjs";
+import { stripModel } from "./sheet/strip.mjs";
 import { sheetModel } from "./sheet/model.mjs";
 import { getSaleMode } from "./rules-settings.mjs";
 import { isStock, stockPortrait } from "./portrait/stock.mjs";
@@ -136,7 +137,8 @@ export async function garageOf(db, userId, ids, tables = null) {
   const rows = await db.selectFrom("documents").select(["id", "revision", "body"]).where("owner_id", "=", userId).where("kind", "=", "vehicle")
     .where("deleted_at", "is", null).where("archived_at", "is", null).where("id", "in", want).execute();
   return Object.fromEntries(rows.map(r => { const b = decodeBody(r.body); const p = vehiclePrice(b, tables);
-    return [r.id, { name: b.name, revision: r.revision, source: vehicleActor(b), price: p.total, unfinished: p.unfinished, books: vehicleBooks(b) }]; }));
+    return [r.id, { name: b.name, revision: r.revision, source: vehicleActor(b), price: p.total, unfinished: p.unfinished, books: vehicleBooks(b),
+      catalogId: b.catalogId ?? null }]; }));
 }
 /**
  * The character's linked garage vehicles not also bought (a bought one shows once, as the purchase; r2 #2). A link to a
@@ -227,6 +229,27 @@ export function importCharacter(ctx, userId, json, key, pinnedVersion) {
     return { ...(await answer(trx, userId, id)), body };
   });
 }
+/**
+ * A Foundry vehicle or NPC actor file as a new Garage vehicle or NPC (docs/PLAN-import-vehicles-npcs.md 4), stored
+ * like importCharacter: idempotent per key and file, one document of quota, the size cap. `opts` as vehicleFromFoundry.
+ */
+export function importActor(ctx, userId, kind, json, key, opts) {
+  return idempotent(ctx, userId, key, fingerprint("POST", `/documents/${kind}s/import`, { file: sha256(JSON.stringify(json)) }), async trx => {
+    let body, dropped = [];
+    try { if (kind === "vehicle") ({ body, dropped } = vehicleFromFoundry(json, opts)); else body = npcFromFoundry(json, opts); } catch (e) { throw refusal(e); }
+    if (kind === "npc") {
+      try { stripModel({ kind, body }); }
+      catch { throw new Refused("This NPC can't be read by the app: export it again from Foundry, or build it here.", 422, "refused"); }
+    }
+    const id = randomUUID(), now = ctx.now(), text = encode(body);
+    if (Buffer.byteLength(text) > MAX_BODY_BYTES) throw new Refused(`That ${kind === "npc" ? "NPC" : "vehicle"} is too big to store.`, 413, "too-big");
+    await charge(trx, userId, { docs: 1 });
+    const doc = { id, owner_id: userId, kind, name: body.name, revision: 1, body: text, bytes: Buffer.byteLength(text), created_at: now, updated_at: now, deleted_at: null };
+    await trx.insertInto("documents").values(doc).execute();
+    await appendRevision(trx, ctx, doc, 1, body, "imported from Foundry");
+    return { ...(await answer(trx, userId, id)), body, ...(kind === "vehicle" ? { dropped } : {}) };
+  });
+}
 /** Apply creation operations, in order, as ONE new revision; any refusal refuses them all. */
 export function applyOps(ctx, userId, id, { revision, ops }, key, lookup = () => null, by = "", catalogBooks = [], tables = null) {
   return idempotent(ctx, userId, key, fingerprint("POST", `/documents/${id}/ops`, { revision, ops }), async trx => {
@@ -314,7 +337,15 @@ export async function listDocuments(ctx, userId, { deleted = false, archived = f
   let q = ctx.db.selectFrom("documents").select(["id", "kind", "name", "revision", "bytes", "created_at", "updated_at", "deleted_at", "archived_at"]).where("owner_id", "=", userId);
   q = deleted ? q.where("deleted_at", "is not", null) : q.where("deleted_at", "is", null);
   if (!deleted) q = archived ? q.where("archived_at", "is not", null) : q.where("archived_at", "is", null);   // the trash lists both
-  return (await q.orderBy("updated_at", "desc").orderBy("id").limit(Math.min(100, limit)).offset(offset).execute()).map(meta);
+  const rows = (await q.orderBy("updated_at", "desc").orderBy("id").limit(Math.min(100, limit)).offset(offset).execute()).map(meta);
+  // A vehicle imported with parts left out says so before it is bought (docs/PLAN-import-vehicles-npcs.md r3 #1).
+  const vids = rows.filter(r => r.kind === "vehicle").map(r => r.id);
+  if (vids.length) {
+    const left = new Map((await ctx.db.selectFrom("documents").select(["id", "body"]).where("id", "in", vids).execute())
+      .map(r => [r.id, decodeBody(r.body).importDropped]).filter(([, d]) => Array.isArray(d) && d.length));
+    for (const r of rows) if (left.has(r.id)) r.importDropped = left.get(r.id);
+  }
+  return rows;
 }
 export async function getDocument(ctx, userId, id) {
   const d = await ownedDocument(ctx.db, userId, id);

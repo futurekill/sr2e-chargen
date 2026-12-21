@@ -24,9 +24,10 @@ export const SECTIONS = [
       { id: "problems", title: "Something wrong?", steps: [
         "Tell the person who runs this node (its admin). Say which page, what you did, and what happened; a screenshot helps.",
         "**What's new** at the foot of every page lists the latest changes to the app." ] },
-      { id: "foundry-import", title: "Bringing a character from Foundry", steps: [
-        "In Foundry, right-click a finished character and choose **Export Data**.",
-        "In the Library, **Import a character from Foundry…** and pick the file. It arrives finished, ready for play." ] }
+      { id: "foundry-import", title: "Bringing a character, vehicle or NPC from Foundry", steps: [
+        "In Foundry, right-click a finished character, a vehicle or an NPC and choose **Export Data**.",
+        "In the Library, **Import from Foundry…** and pick the file. A character arrives finished, ready for play.",
+        "A vehicle goes into your garage, rebuilt from the app's catalog, so its price is the books'. Parts the app doesn't have (after-build customizations) are listed in its notes: add them in Foundry." ] }
     ]
   },
   {

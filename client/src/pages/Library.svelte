@@ -68,16 +68,20 @@
     }
     busy = false;
   }
-  /** A Foundry character file (its "Export Data"): read here, checked and stored by the server (docs/PLAN-M7.md). */
+  /** A Foundry actor file (its "Export Data"): read here, checked and stored by the server (docs/PLAN-M7.md,
+   *  PLAN-import-vehicles-npcs.md 4). The file's type picks the route. */
+  const IMPORT_ROUTES = { character: "characters", vehicle: "vehicles", npc: "npcs" };
   async function importFoundry(ev) {
     const file = ev.currentTarget.files?.[0];
     ev.currentTarget.value = "";
     if (!file) return;
-    if (file.size > 2_500_000) { error = "That file is too big for a character."; return; }
+    if (file.size > 2_500_000) { error = "That file is too big to import."; return; }
     let json;
-    try { json = JSON.parse(await file.text()); } catch { error = "That file isn't JSON: use Foundry's Export Data on a character."; return; }
+    try { json = JSON.parse(await file.text()); } catch { error = "That file isn't JSON: use Foundry's Export Data on an actor."; return; }
+    const route = Object.hasOwn(IMPORT_ROUTES, json?.type) ? IMPORT_ROUTES[json.type] : null;
+    if (!route) { error = "Only a character, a vehicle or an NPC actor can be imported."; return; }
     busy = true;
-    try { const { document } = await mutate("POST", "/api/documents/characters/import", json); go(`/doc/${document.id}`); }
+    try { const { document } = await mutate("POST", `/api/documents/${route}/import`, json); go(`/doc/${document.id}`); }
     catch (err) { error = err.message; }
     busy = false;
   }
@@ -116,8 +120,8 @@
   {/if}
   <button disabled={busy || !name.trim() || (kind === "vehicle" && !vehicleId)}>Start</button>
 </form>
-<p class="muted small import"><label class="button quiet" aria-disabled={busy}>Import a character from Foundry…<input type="file" accept="application/json,.json" class="sr-only" disabled={busy} onchange={importFoundry}></label>
-  Use Foundry's <strong>Export Data</strong> on a finished character.</p>
+<p class="muted small import"><label class="button quiet" aria-disabled={busy}>Import from Foundry…<input type="file" accept="application/json,.json" class="sr-only" disabled={busy} onchange={importFoundry}></label>
+  Use Foundry's <strong>Export Data</strong> on a finished character, a vehicle or an NPC.</p>
 
 {#if docs?.length || archived.length || trash.length}
   <p class="filter"><label><span>Filter</span><input type="search" bind:value={filter} placeholder="Part of a name" autocomplete="off"></label></p>

@@ -381,7 +381,7 @@ export function applyOp(body, op, lookup = () => null, { roll = null, now = 0, s
       if (Object.keys(b.creation.vehicles).length >= MAX_VEHICLES) throw new Refusal(`A character buys at most ${MAX_VEHICLES} vehicles here.`);
       let n = b.creation.nextVehicle ?? 1;
       while (Object.hasOwn(b.creation.vehicles, vehicleKey(n))) n++;
-      b.creation.vehicles[vehicleKey(n)] = { garageId: op.garageId, garageRevision: g.revision, uuid: "", source: structuredClone(g.source), cost: g.price, books: [...(g.books ?? [])] };
+      b.creation.vehicles[vehicleKey(n)] = { garageId: op.garageId, garageRevision: g.revision, uuid: "", catalogId: g.catalogId ?? null, source: structuredClone(g.source), cost: g.price, books: [...(g.books ?? [])] };
       b.creation.nextVehicle = n + 1;
       break;
     }
@@ -702,7 +702,7 @@ function vehicleMoneyOp(b, op, lookup, now, saleMode, garage) {
       const missing = (g.books ?? []).filter(k => k !== CORE && !booksOf(b).includes(k));
       if (missing.length) throw new Refusal(`${g.name} needs ${missing.join(", ")} turned on for this character.`);
       if (garagePurchases(b).has(op.garageId)) throw new Refusal(`${g.name} is already bought.`);
-      rec = { garageId: op.garageId, garageRevision: g.revision, source: structuredClone(g.source), listValue: g.price, books: [...(g.books ?? [])] };
+      rec = { garageId: op.garageId, garageRevision: g.revision, catalogId: g.catalogId ?? null, source: structuredClone(g.source), listValue: g.price, books: [...(g.books ?? [])] };
     }
     if (Object.keys(b.creation.vehicles ?? {}).length + Object.keys(b.vehicles).length >= MAX_VEHICLES) throw new Refusal(`A character holds at most ${MAX_VEHICLES} vehicles here.`);
     const price = op.price;

@@ -139,7 +139,7 @@
         if (!(Number(vehicleActor(d.body).system?.cost) > 0)) { error = `${d.body.name} has no list price (the book prints “Restricted”): it can't be bought.`; return; }
         const missing = vehicleBooks(d.body).filter(k => !booksOf(body).includes(k));
         if (missing.length) { error = `${d.body.name} needs ${missing.join(", ")} turned on for this character.`; return; }
-        carBuy = { kind, id, name: d.body.name, list: p.total };
+        carBuy = { kind, id, name: d.body.name, list: p.total, dropped: d.body.importDropped ?? [] };
       }
       carBuy.price = vehicleStreet(carBuy.list);
     } catch (err) { error = err.message; }
@@ -612,6 +612,7 @@
           <div class="row adders">
             <strong>{carBuy.name}</strong>
             <span class="muted small">list {nuyen(carBuy.list)} · street {nuyen(vehicleStreet(carBuy.list))}</span>
+            {#if carBuy.dropped?.length}<span class="small">Left out when imported from Foundry: {carBuy.dropped.join(", ")}.</span>{/if}
             <label><span>Price agreed (¥)</span><input type="number" min="0" max="10000000" step="1" bind:value={carBuy.price}></label>
             <button type="button" onclick={() => { send(carBuy.kind === "catalog" ? { op: "buyVehicle", catalogId: carBuy.id, price: Number(carBuy.price) } : { op: "buyVehicle", garageId: carBuy.id, price: Number(carBuy.price) }); carBuy = null; }}>Buy</button>
             <button type="button" class="quiet" onclick={() => { carBuy = null; }}>Cancel</button>
@@ -1128,6 +1129,7 @@
           {#each garage as g (g.id)}
             <li><a class="name" href={`/doc/${g.id}`}>{g.name}</a>
               {#if garageBought.has(g.id)}<span class="meta">bought</span>{/if}
+              {#if g.importDropped?.length && !garageBought.has(g.id)}<span class="small">Left out when imported from Foundry: {g.importDropped.join(", ")}.</span>{/if}
               {#if !finished && !garageBought.has(g.id)}<button type="button" class="quiet" onclick={() => send({ op: "buyGarageVehicle", garageId: g.id })}>Buy at creation</button>{/if}
               {#if links.includes(g.id)}<button type="button" class="quiet" onclick={() => change({ op: "detachVehicle", garageId: g.id })}>Unlink</button>
               {:else}<button type="button" class="quiet" onclick={() => send({ op: "attachVehicle", garageId: g.id })}>Link</button>{/if}</li>

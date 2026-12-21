@@ -33,10 +33,12 @@ export function toFoundryActor(body, pinnedVersion) {
     _stats: statsFor(version)
   };
 }
-/** A vehicle bought in the app (its kept catalog source) as a Foundry actor JSON. */
-export function vehicleToFoundry(source, pinnedVersion) {
+/** A vehicle bought in the app (its kept catalog source) as a Foundry actor JSON. `catalogId`: the catalog vehicle it
+ *  is, written as an actor flag Foundry keeps, so a re-import finds it (docs/PLAN-import-vehicles-npcs.md r1 #6). */
+export function vehicleToFoundry(source, pinnedVersion, catalogId = null) {
   const { _id, folder, sort, ownership, ...rest } = structuredClone(source);
   void _id; void folder; void sort; void ownership;
+  if (catalogId) rest.flags = { ...(rest.flags ?? {}), sr2e: { ...(rest.flags?.sr2e ?? {}), catalogId } };
   return { ...rest, prototypeToken: { ...(rest.prototypeToken ?? {}), lockRotation: true }, _stats: statsFor(pinnedVersion) };
 }
 
@@ -55,14 +57,30 @@ const wholeIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
  * A finished character from a Foundry actor JSON (Foundry's "Export Data"), or a refusal saying what's wrong. Every
  * item is kept as it is — the app's creation never rebuilds them — and play (Karma, nuyen, condition) works on the actor.
  */
-export function fromFoundryActor(json, { pinnedVersion, now = 0 }) {
+/** The checks every Foundry actor import makes first (docs/PLAN-import-vehicles-npcs.md 1). */
+export function checkEnvelope(json, type, pinnedVersion, wrongType) {
   if (!json || typeof json !== "object" || Array.isArray(json)) throw new Refusal("That isn't a Foundry actor file.");
   noBadKeys(json);
-  if (json.type !== "character") throw new Refusal("Only a character (a Player Character actor) can be imported.");
+  if (json.type !== type) throw new Refusal(wrongType);
   if (json._stats?.systemId && json._stats.systemId !== "sr2e") throw new Refusal("That actor isn't from the Shadowrun 2nd Edition system.");
   const v = semver(json._stats?.systemVersion), pinned = semver(pinnedVersion);
   if (!v) throw new Refusal("The file doesn't say which system version it is from: export it again from Foundry.");
   if (pinned && newer(v, pinned)) throw new Refusal(`The file is from system ${json._stats.systemVersion}, newer than this app knows (${pinnedVersion}).`);
+}
+/** Every item of the file has a unique Foundry id (references between items stay valid). */
+export function checkItemIds(items, max, what) {
+  if (!Array.isArray(items) || items.length > max) throw new Refusal(`${what} holds at most ${max} items.`);
+  const ids = new Set();
+  for (const i of items) {
+    if (!i || typeof i !== "object" || typeof i.type !== "string" || typeof i.name !== "string" || !i.system || typeof i.system !== "object")
+      throw new Refusal("An item in the file is misshapen.");
+    if (typeof i._id !== "string" || !FOUNDRY_ID.test(i._id) || ids.has(i._id)) throw new Refusal(`${String(i.name).slice(0, 80)}: its id isn't a unique Foundry id.`);
+    ids.add(i._id);
+  }
+}
+
+export function fromFoundryActor(json, { pinnedVersion, now = 0 }) {
+  checkEnvelope(json, "character", pinnedVersion, "Only a character (a Player Character actor) can be imported.");
   const sys = json.system;
   if (!sys || typeof sys !== "object") throw new Refusal("The file has no character data.");
   if (sys.chargen?.inProgress !== false) throw new Refusal("That character is still in creation in Foundry: finish it there first, or build it here.");
